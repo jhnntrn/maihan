@@ -14,7 +14,7 @@ import {
   looksLikeBreak,
 } from "./eventModel";
 import { activityFor } from "./activities";
-import { moodFor } from "./moods";
+import { moodFor, stickersFor } from "./moods";
 
 const STRIP_COPIES = 3;
 const PHOTO_SPEED_PX_PER_SECOND = 20;
@@ -280,7 +280,7 @@ export default function Event({
           event.cardType || "month-1"
         } ${period ? "is-period" : ""} ${breakPeriod ? "is-break" : ""} ${
           mood && !breakPeriod ? `has-mood mood-${mood.id}` : ""
-        } ${activity ? `has-activity activity-${activity.id}` : ""}`}
+        } ${activity ? `has-activity activity-${activity.id} energy-${mood?.energy || "calm"}` : ""}`}
         data-event-id={event.time}
         data-event-index={idx}
         data-progress-key={event.progressKey}
@@ -320,6 +320,7 @@ export default function Event({
         {activity ? (
           <>
             <span className="event-decor" aria-hidden="true" />
+            <span className="event-weather" aria-hidden="true" />
             {activity.garland ? (
               <span className="event-garland" aria-hidden="true">
                 {Array.from({ length: 9 }, (_, i) => (
@@ -333,10 +334,12 @@ export default function Event({
               </span>
             ) : null}
             <span className="event-stickers" title={activity.label}>
-              {activity.stickers.map((sticker, i) => (
+              {stickersFor(activity, mood).map((sticker, i, all) => (
                 <span
                   key={`${sticker}-${i}`}
-                  className={`event-sticker sticker-${i}`}
+                  className={`event-sticker sticker-${i} ${
+                    mood?.sticker && i === all.length - 1 ? "sticker-mood" : ""
+                  }`}
                   aria-hidden="true"
                 >
                   {sticker}

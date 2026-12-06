@@ -150,7 +150,7 @@ main.app {
   position: relative;
   display: inline-block;
   color: rgba(0, 0, 0, 0.05);
-  font-family: var(--title-font);
+  font-family: "Homemade Apple", "SFU Century Schoolbook", cursive;
   font-size: clamp(32px, 7.5vw, 104px);
   font-weight: 400;
   line-height: 1.55;
@@ -3360,4 +3360,179 @@ select:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .event-sticker { transition: none; }
+}
+
+/* ---- Mood energy on typed cards: a sad Christmas looks different from a happy one ---- */
+
+.event-weather {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The mood's own sticker sits beside the hero sticker */
+.timeline-card.side-left .event-sticker.sticker-mood {
+  top: -20px;
+  right: 92px;
+  bottom: auto;
+  left: auto;
+  font-size: 34px;
+  --r: -8deg;
+}
+
+.timeline-card.side-right .event-sticker.sticker-mood {
+  top: -20px;
+  left: 92px;
+  bottom: auto;
+  right: auto;
+  font-size: 34px;
+  --r: 8deg;
+}
+
+/* Bright (romantic, happy, celebration, adventure): bigger, bolder, sparkly */
+.energy-bright .event-sticker {
+  filter:
+    drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff)
+    drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+    drop-shadow(0 6px 8px rgba(0, 0, 0, 0.22)) saturate(1.25);
+}
+
+.energy-bright .event-sticker.sticker-0 {
+  font-size: 58px;
+}
+
+.energy-bright .event-decor {
+  opacity: 0.75;
+}
+
+.energy-bright .event-weather {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 1.5px, transparent 2px) 0 0 / 44px 44px,
+    radial-gradient(circle, rgba(255, 214, 90, 0.8) 2px, transparent 2.5px) 22px 18px / 56px 56px;
+  mask-image: linear-gradient(180deg, #000, transparent 55%);
+}
+
+.energy-bright .event-garland > span {
+  animation: garland-sway 2.4s ease-in-out infinite alternate;
+}
+
+.energy-bright .event-garland > span:nth-child(even) {
+  animation-delay: -1.2s;
+}
+
+@keyframes garland-sway {
+  from { transform: translateY(var(--drop, 0)) rotate(-8deg); }
+  to { transform: translateY(var(--drop, 0)) rotate(8deg); }
+}
+
+/* Low (missing you, bittersweet, sad, break): faded, drooping, rainy */
+.energy-low .event-sticker {
+  opacity: 0.92;
+  filter:
+    drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff)
+    drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+    drop-shadow(0 4px 5px rgba(0, 0, 0, 0.18)) grayscale(0.6);
+}
+
+.energy-low .event-sticker.sticker-mood {
+  filter:
+    drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff)
+    drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+    drop-shadow(0 4px 5px rgba(0, 0, 0, 0.18));
+}
+
+.timeline-card.side-left.energy-low .event-sticker.sticker-0 { --r: 24deg; }
+.timeline-card.side-right.energy-low .event-sticker.sticker-0 { --r: -24deg; }
+
+.energy-low .event-decor {
+  opacity: 0.32;
+  filter: grayscale(0.6);
+}
+
+.energy-low .event-stickers::before {
+  filter: grayscale(0.7);
+  opacity: 0.6;
+}
+
+.energy-low .event-garland {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
+
+.energy-low .event-garland::before {
+  height: 28px;
+}
+
+/* A few fairy lights burnt out */
+.energy-low.activity-christmas .event-garland > span {
+  box-shadow: none;
+}
+
+.energy-low.activity-christmas .event-garland > span:nth-child(3n + 1) {
+  color: #f5c542;
+  box-shadow: 0 0 8px 1px currentColor;
+}
+
+.energy-low .event-weather {
+  background:
+    repeating-linear-gradient(105deg, transparent 0 16px, rgba(110, 135, 170, 0.22) 16px 17.5px),
+    linear-gradient(180deg, rgba(110, 130, 160, 0.2), transparent 70%);
+}
+
+/* Missing you is quiet and starry rather than rainy */
+.mood-missing.energy-low .event-weather {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.2px, transparent 1.8px) 0 0 / 38px 38px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.6) 1px, transparent 1.5px) 19px 13px / 52px 52px,
+    linear-gradient(180deg, rgba(70, 60, 140, 0.25), transparent 75%);
+}
+
+/* Stormy (conflict): sharp tilts, a crooked garland and a crack */
+.energy-stormy .event-sticker {
+  transform: rotate(calc(var(--r) * -2.2));
+}
+
+.energy-stormy .event-garland {
+  transform: rotate(4deg);
+  transform-origin: left center;
+}
+
+.energy-stormy .event-decor {
+  opacity: 0.4;
+}
+
+.energy-stormy .event-weather {
+  background: linear-gradient(160deg, rgba(70, 40, 50, 0.22), transparent 55%);
+}
+
+.energy-stormy .event-weather::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 18%;
+  width: 46px;
+  height: 130px;
+  background: rgba(255, 255, 255, 0.75);
+  clip-path: polygon(40% 0, 54% 0, 46% 34%, 72% 32%, 38% 72%, 50% 46%, 26% 48%);
+  filter: drop-shadow(0 0 6px rgba(255, 230, 120, 0.9));
+}
+
+@media (max-width: 680px) {
+  .timeline-card.side-left .event-sticker.sticker-mood,
+  .timeline-card.side-right .event-sticker.sticker-mood {
+    top: -16px;
+    font-size: 26px;
+  }
+
+  .timeline-card.side-left .event-sticker.sticker-mood { right: 70px; }
+  .timeline-card.side-right .event-sticker.sticker-mood { left: 70px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energy-bright .event-garland > span {
+    animation: none;
+  }
 }

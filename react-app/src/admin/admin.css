@@ -1072,3 +1072,7 @@ textarea:focus-visible {
 .preview-sticker.sticker-1 { bottom: -12px; left: -10px; font-size: 28px; transform: rotate(-12deg); }
 .preview-sticker.sticker-2 { top: 44%; right: -12px; transform: rotate(14deg); }
 .preview-sticker.sticker-3 { bottom: -10px; right: 30%; font-size: 20px; transform: rotate(6deg); }
+
+.preview-sticker.sticker-mood { top: -16px; right: 70px; bottom: auto; left: auto; font-size: 26px; transform: rotate(-8deg); }
+.energy-low .preview-sticker:not(.sticker-mood) { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) grayscale(0.6); }
+.energy-bright .preview-sticker.sticker-0 { font-size: 44px; }

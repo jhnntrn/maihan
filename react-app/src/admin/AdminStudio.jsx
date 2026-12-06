@@ -15,7 +15,7 @@ import {
   isPeriod,
 } from "../eventModel";
 import { ACTIVITIES, ACTIVITY_GROUPS, activityFor } from "../activities";
-import { MOODS, moodFor } from "../moods";
+import { MOODS, moodFor, stickersFor } from "../moods";
 import { fileToOptimizedPicture } from "./images";
 
 const DRAFT_KEY = "maihan-admin-draft";
@@ -326,6 +326,8 @@ function EventPreview({ event }) {
   return (
     <article
       className={`preview-card ${breakPeriod ? "is-break" : ""} ${
+        activity ? `energy-${mood?.energy || "calm"}` : ""
+      } ${
         mood && !breakPeriod ? "has-mood" : ""
       }`}
       style={mood ? { "--mood-tint": mood.tint } : undefined}
@@ -333,8 +335,13 @@ function EventPreview({ event }) {
     >
       {activity ? (
         <span className="preview-stickers" title={activity.label} aria-hidden="true">
-          {activity.stickers.map((sticker, i) => (
-            <span key={`${sticker}-${i}`} className={`preview-sticker sticker-${i}`}>
+          {stickersFor(activity, mood).map((sticker, i, all) => (
+            <span
+              key={`${sticker}-${i}`}
+              className={`preview-sticker sticker-${i} ${
+                mood?.sticker && i === all.length - 1 ? "sticker-mood" : ""
+              }`}
+            >
               {sticker}
             </span>
           ))}
