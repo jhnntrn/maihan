@@ -15,7 +15,7 @@ import currentCss from "./styles.css?raw";
 import originalCss from "./styles.original.css?raw";
 import defaultLoveNotes from "../../shared/loveNotes.json";
 import Event from "./Event";
-import { fetchEvents, fetchLoveNotes } from "./api";
+import { DEFAULT_SETTINGS, fetchEvents, fetchLoveNotes, fetchSettings, fillTitle } from "./api";
 import BreakChapter from "./BreakChapter";
 import { breakMsBetween, isBreak } from "./eventModel";
 
@@ -622,6 +622,8 @@ function TimelinePage({ themeLink = null }) {
     return () => clearInterval(id);
   }, []);
 
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -630,13 +632,15 @@ function TimelinePage({ themeLink = null }) {
 
     async function loadEvents() {
       try {
-        const [data, notes] = await Promise.all([
+        const [data, notes, siteSettings] = await Promise.all([
           fetchEvents(),
           fetchLoveNotes(),
+          fetchSettings(),
         ]);
         if (!cancelled) {
           setEvents(data);
           setLoveNotes(notes);
+          setSettings(siteSettings);
         }
       } catch {
         if (!cancelled) {
@@ -748,6 +752,21 @@ function TimelinePage({ themeLink = null }) {
       seconds: NUMBER_FORMAT.format(totalSeconds),
     };
   }, [togetherNow]);
+
+  // The browser tab title comes from admin (Site tab). {days} becomes the
+  // together-days count, and an optional "away" title shows while the tab is
+  // in the background.
+  const tabTitle = fillTitle(settings.tabTitle, { days: totals.days }) || DEFAULT_SETTINGS.tabTitle;
+  const awayTitle = fillTitle(settings.awayTitle, { days: totals.days });
+
+  useEffect(() => {
+    const apply = () => {
+      document.title = document.hidden && awayTitle ? awayTitle : tabTitle;
+    };
+    apply();
+    document.addEventListener("visibilitychange", apply);
+    return () => document.removeEventListener("visibilitychange", apply);
+  }, [tabTitle, awayTitle]);
 
   useEffect(() => {
     prevTotalsRef.current = totals;

@@ -7,6 +7,10 @@ import {
   prepareEventsForBlob,
   saveEvents,
   saveLoveNotes,
+  DEFAULT_SETTINGS,
+  fetchSettings,
+  fillTitle,
+  saveSettings,
 } from "../api";
 import {
   formatEventDate,
@@ -821,6 +825,64 @@ function NotesPane({ notes, setNotes }) {
   );
 }
 
+function SitePane({ settings, setSettings }) {
+  const set = (key) => (e) => setSettings({ ...settings, [key]: e.target.value });
+  const sampleDays = "642";
+  const shown = fillTitle(settings.tabTitle, { days: sampleDays }) || DEFAULT_SETTINGS.tabTitle;
+  const away = fillTitle(settings.awayTitle, { days: sampleDays });
+
+  return (
+    <section className="site-pane" aria-label="Site settings">
+      <label className="field">
+        <span className="field-label">Browser tab title</span>
+        <input
+          type="text"
+          maxLength={120}
+          value={settings.tabTitle}
+          placeholder={DEFAULT_SETTINGS.tabTitle}
+          onChange={set("tabTitle")}
+        />
+        <span className="field-hint">
+          Write <code>{"{days}"}</code> to show how many days you've been together, for
+          example "{"{days}"} days of us 💗".
+        </span>
+      </label>
+
+      <label className="field">
+        <span className="field-label">When someone switches to another tab (optional)</span>
+        <input
+          type="text"
+          maxLength={120}
+          value={settings.awayTitle}
+          placeholder="Come back 🥺"
+          onChange={set("awayTitle")}
+        />
+        <span className="field-hint">Leave it empty to keep the same title.</span>
+      </label>
+
+      <div className="tab-preview" aria-label="Preview">
+        <p className="field-label">Preview</p>
+        <div className="tab-preview-row">
+          <span className="tab-preview-tab is-active">
+            <span aria-hidden="true">💗</span>
+            {shown}
+          </span>
+          {away ? (
+            <span className="tab-preview-tab">
+              <span aria-hidden="true">💗</span>
+              {away}
+            </span>
+          ) : null}
+        </div>
+        <p className="field-hint">
+          {away ? "Left: while they're looking. Right: while they're on another tab. " : ""}
+          {"{days}"} shows a sample number here.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 
 export default function AdminStudio() {
@@ -851,8 +913,16 @@ export default function AdminStudio() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [events, notes] = await Promise.all([fetchEvents(), fetchLoveNotes()]);
-      const data = { events, loveNotes: notes.length ? notes : defaultLoveNotes };
+      const [events, notes, settings] = await Promise.all([
+        fetchEvents(),
+        fetchLoveNotes(),
+        fetchSettings(),
+      ]);
+      const data = {
+        events,
+        loveNotes: notes.length ? notes : defaultLoveNotes,
+        settings,
+      };
       setSaved(data);
       setDraft(data);
       const stored = readStoredDraft();
@@ -895,6 +965,12 @@ export default function AdminStudio() {
 
   const setEvents = (events) => setDraft((d) => ({ ...d, events }));
   const setNotes = (loveNotes) => setDraft((d) => ({ ...d, loveNotes }));
+  const setSiteSettings = (settings) => setDraft((d) => ({ ...d, settings }));
+
+  // The studio's own tab shows a dot while there are unsaved changes.
+  useEffect(() => {
+    document.title = `${dirty ? "• " : ""}Event Studio`;
+  }, [dirty]);
 
   const handleLogin = (password) => {
     const secret = import.meta.env.VITE_ADMIN_PASSWORD || "mtriyeumaihan";
@@ -925,7 +1001,17 @@ export default function AdminStudio() {
       const prepared = await prepareEventsForBlob(draft.events, adminSecret);
       await saveEvents(prepared.events, adminSecret);
       await saveLoveNotes(notes, adminSecret);
-      const next = { events: normalizeEvents(prepared.events), loveNotes: notes };
+      const draftSettings = draft.settings ?? saved?.settings ?? DEFAULT_SETTINGS;
+      const settings = {
+        tabTitle: (draftSettings.tabTitle || "").trim() || DEFAULT_SETTINGS.tabTitle,
+        awayTitle: (draftSettings.awayTitle || "").trim(),
+      };
+      await saveSettings(settings, adminSecret);
+      const next = {
+        events: normalizeEvents(prepared.events),
+        loveNotes: notes,
+        settings,
+      };
       setSaved(next);
       setDraft(next);
       localStorage.removeItem(DRAFT_KEY);
@@ -968,6 +1054,7 @@ export default function AdminStudio() {
       const events = Array.isArray(parsed) ? parsed : parsed.events;
       if (!Array.isArray(events)) throw new Error("That file has no events list.");
       setDraft((d) => ({
+        ...d,
         events: normalizeEvents(events),
         loveNotes: Array.isArray(parsed.loveNotes)
           ? parsed.loveNotes.filter((note) => typeof note === "string")
@@ -1055,7 +1142,10 @@ export default function AdminStudio() {
             type="button"
             className="btn btn-primary"
             onClick={() => {
-              setDraft(restorable.draft);
+              setDraft({
+                ...restorable.draft,
+                settings: restorable.draft.settings ?? saved?.settings,
+              });
               setRestorable(null);
             }}
           >
@@ -1078,6 +1168,7 @@ export default function AdminStudio() {
         {[
           ["events", "Events", draft?.events.length],
           ["notes", "Love notes", draft?.loveNotes.length],
+          ["site", "Site", null],
         ].map(([id, label, count]) => (
           <button
             key={id}
@@ -1103,8 +1194,13 @@ export default function AdminStudio() {
             setSelectedId={setSelectedId}
             notify={notify}
           />
-        ) : (
+        ) : tab === "notes" ? (
           <NotesPane notes={draft.loveNotes} setNotes={setNotes} />
+        ) : (
+          <SitePane
+            settings={draft.settings || DEFAULT_SETTINGS}
+            setSettings={setSiteSettings}
+          />
         )}
       </main>
 

@@ -3,6 +3,9 @@ import loveNotesUrl from "../../shared/loveNotes.json?url";
 
 const EVENTS_API_URL = "/api/events";
 const LOVE_NOTES_API_URL = "/api/love-notes";
+const SETTINGS_API_URL = "/api/settings";
+
+export const DEFAULT_SETTINGS = { tabTitle: "There was a we", awayTitle: "" };
 
 async function fetchJson(url) {
   const response = await fetch(url, { cache: "no-store" });
@@ -34,6 +37,38 @@ export async function fetchLoveNotes() {
       ? data.filter((note) => typeof note === "string")
       : [];
   }
+}
+
+export async function fetchSettings() {
+  try {
+    const data = await fetchJson(SETTINGS_API_URL);
+    return { ...DEFAULT_SETTINGS, ...(data && typeof data === "object" ? data : {}) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export async function saveSettings(settings, adminSecret) {
+  const response = await fetch(SETTINGS_API_URL, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-secret": adminSecret,
+    },
+    body: JSON.stringify(settings),
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.error || `Save failed with ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// Fills {days} in a title with the together-days count.
+export function fillTitle(template, { days } = {}) {
+  return String(template || "").replaceAll("{days}", days ?? "").trim();
 }
 
 export async function saveEvents(events, adminSecret) {
