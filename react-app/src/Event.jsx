@@ -10,9 +10,10 @@ import {
 import {
   formatEventDate,
   formatPeriodLength,
-  isBreak,
   isPeriod,
+  looksLikeBreak,
 } from "./eventModel";
+import { moodFor } from "./moods";
 
 const STRIP_COPIES = 3;
 const PHOTO_SPEED_PX_PER_SECOND = 20;
@@ -216,7 +217,8 @@ export default function Event({
   };
 
   const period = isPeriod(event);
-  const breakPeriod = isBreak(event);
+  const breakPeriod = looksLikeBreak(event);
+  const mood = moodFor(event);
 
   useEffect(() => {
     if (!activePhoto) return undefined;
@@ -274,7 +276,9 @@ export default function Event({
       <motion.article
         className={`timeline-card vertical side-${event.side} card-${
           event.cardType || "month-1"
-        } ${period ? "is-period" : ""} ${breakPeriod ? "is-break" : ""}`}
+        } ${period ? "is-period" : ""} ${breakPeriod ? "is-break" : ""} ${
+          mood && !breakPeriod ? `has-mood mood-${mood.id}` : ""
+        }`}
         data-event-id={event.time}
         data-event-index={idx}
         data-progress-key={event.progressKey}
@@ -299,13 +303,16 @@ export default function Event({
         style={
           mobileLightMotion
             ? {
+                "--mood-tint": mood?.tint,
                 opacity: hasEntered ? 1 : 0,
                 transform: hasEntered
                   ? "translate3d(0, 0, 0)"
                   : `translate3d(${event.side === "left" ? -18 : 18}px, 0, 0)`,
                 transition: "opacity 240ms ease, transform 240ms ease",
               }
-            : undefined
+            : mood
+              ? { "--mood-tint": mood.tint }
+              : undefined
         }
       >
         <div className="timeline-dot" aria-hidden="true" />
@@ -322,6 +329,10 @@ export default function Event({
           </p>
           {breakPeriod ? (
             <p className="event-break-label">We took a break</p>
+          ) : mood ? (
+            <p className="event-mood">
+              <span aria-hidden="true">{mood.emoji}</span> {mood.label}
+            </p>
           ) : null}
           <h3 className="event-name">{event.name}</h3>
         </div>

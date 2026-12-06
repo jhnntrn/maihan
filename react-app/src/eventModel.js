@@ -10,7 +10,12 @@ export function isPeriod(event) {
 }
 
 export function isBreak(event) {
-  return isPeriod(event) && Boolean(event.isBreak);
+  return isPeriod(event) && (Boolean(event.isBreak) || event.mood === "break");
+}
+
+// Break styling also applies to a one-day event given the Break mood.
+export function looksLikeBreak(event) {
+  return isBreak(event) || event?.mood === "break";
 }
 
 // A period covers its whole start day through the end of its end day.

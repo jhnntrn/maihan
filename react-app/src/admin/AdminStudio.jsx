@@ -14,6 +14,7 @@ import {
   isBreak,
   isPeriod,
 } from "../eventModel";
+import { MOODS, moodFor } from "../moods";
 import { fileToOptimizedPicture } from "./images";
 
 const DRAFT_KEY = "maihan-admin-draft";
@@ -316,19 +317,29 @@ function PhotoField({ pictures, onChange, notify }) {
 }
 
 function EventPreview({ event }) {
-  const breakPeriod = isBreak(event);
+  const breakPeriod = isBreak(event) || event.mood === "break";
+  const mood = moodFor(event);
   const date = event.time ? formatEventDate(event) : "No date yet";
 
   return (
     <article
-      className={`preview-card ${breakPeriod ? "is-break" : ""}`}
+      className={`preview-card ${breakPeriod ? "is-break" : ""} ${
+        mood && !breakPeriod ? "has-mood" : ""
+      }`}
+      style={mood ? { "--mood-tint": mood.tint } : undefined}
       aria-label="Timeline preview"
     >
       <p className="preview-date">
         {date}
         {isPeriod(event) ? ` · ${formatPeriodLength(event)}` : ""}
       </p>
-      {breakPeriod ? <p className="preview-break">We took a break</p> : null}
+      {breakPeriod ? (
+        <p className="preview-break">We took a break</p>
+      ) : mood ? (
+        <p className="preview-mood">
+          {mood.emoji} {mood.label}
+        </p>
+      ) : null}
       <h3>{event.name?.trim() || "Untitled event"}</h3>
       {event.description ? <p>{event.description}</p> : null}
       {event.pictures?.length ? (
@@ -346,6 +357,14 @@ function EventEditor({ event, onChange, onDelete, onClose, notify }) {
   const problems = validateEvent(event);
   const period = event.kind === "period";
   const update = (patch) => onChange({ ...event, ...patch });
+
+  const setMood = (id) => {
+    const next = { ...event };
+    if (id) next.mood = id;
+    else delete next.mood;
+    if (period) next.isBreak = id === "break";
+    onChange(next);
+  };
 
   const setKind = (kind) => {
     if (kind === "period") {
@@ -402,7 +421,16 @@ function EventEditor({ event, onChange, onDelete, onClose, notify }) {
               <input
                 type="checkbox"
                 checked={Boolean(event.isBreak)}
-                onChange={(e) => update({ isBreak: e.target.checked })}
+                onChange={(e) =>
+                  update({
+                    isBreak: e.target.checked,
+                    mood: e.target.checked
+                      ? "break"
+                      : event.mood === "break"
+                        ? undefined
+                        : event.mood,
+                  })
+                }
               />
               <span>
                 This was a break
@@ -413,6 +441,41 @@ function EventEditor({ event, onChange, onDelete, onClose, notify }) {
               </span>
             </label>
           ) : null}
+
+          <fieldset className="field mood-picker">
+            <legend className="field-label">Mood</legend>
+            <div className="mood-options">
+              <label className={!event.mood ? "is-selected" : ""}>
+                <input
+                  type="radio"
+                  name="mood"
+                  checked={!event.mood}
+                  onChange={() => setMood(null)}
+                />
+                <span className="mood-swatch mood-swatch-none" aria-hidden="true" />
+                Month color
+              </label>
+              {MOODS.map((mood) => (
+                <label
+                  key={mood.id}
+                  className={event.mood === mood.id ? "is-selected" : ""}
+                  style={{ "--mood-tint": mood.tint }}
+                >
+                  <input
+                    type="radio"
+                    name="mood"
+                    checked={event.mood === mood.id}
+                    onChange={() => setMood(mood.id)}
+                  />
+                  <span aria-hidden="true">{mood.emoji}</span>
+                  {mood.label}
+                </label>
+              ))}
+            </div>
+            <p className="field-hint">
+              Sets the card color. Without one, the card uses its month color.
+            </p>
+          </fieldset>
 
           <label className="field">
             <span className="field-label">Title</span>
@@ -589,6 +652,15 @@ function EventsPane({ events, setEvents, selectedId, setSelectedId, notify }) {
                           </span>
                         </span>
                         <span className="event-row-tags">
+                          {moodFor(event) && !isBreak(event) ? (
+                            <span
+                              className="tag tag-mood"
+                              style={{ "--mood-tint": moodFor(event).tint }}
+                              title={moodFor(event).label}
+                            >
+                              {moodFor(event).emoji}
+                            </span>
+                          ) : null}
                           {isBreak(event) ? (
                             <span className="tag tag-break">Break</span>
                           ) : event.kind === "period" ? (
