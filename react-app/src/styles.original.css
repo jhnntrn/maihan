@@ -138,7 +138,7 @@ main.app {
   position: relative;
   display: inline-block;
   color: rgba(255, 255, 255, 0.06);
-  font-family: "Homemade Apple", "SFU Century Schoolbook", cursive;
+  font-family: "Playwrite VN", "SFU Century Schoolbook", cursive;
   font-size: clamp(32px, 7.5vw, 104px);
   font-weight: 400;
   line-height: 1.55;
@@ -2864,4 +2864,504 @@ textarea:focus-visible {
 
 .timeline-card.side-right .event-mood {
   justify-self: end;
+}
+
+/* ---- Break chapter: a gap in the timeline with a diary page inside ---- */
+
+.break-chapter {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin: 18px 0;
+  text-align: center;
+}
+
+.break-marker {
+  display: inline-grid;
+  gap: 1px;
+  padding: 6px 16px;
+  border: 1px solid rgba(160, 140, 152, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #6a5463;
+  font-family: var(--doc-font, inherit);
+  font-size: 15px;
+  line-height: 1.4;
+  text-shadow: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.break-marker-end {
+  border-radius: 14px;
+  color: var(--accent-ink, var(--accent));
+}
+
+.break-marker-end span {
+  font-size: 13px;
+}
+
+.break-gap {
+  width: 2px;
+  height: var(--break-gap, 120px);
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7) 0 4px,
+    transparent 4px 14px
+  );
+}
+
+.break-dot {
+  width: 14px;
+  height: 14px;
+  margin-bottom: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+}
+
+.break-page {
+  position: relative;
+  width: min(620px, 100%);
+  margin: 6px 0;
+  padding: 44px 34px 44px 72px;
+  color: #3a3340;
+  text-align: left;
+  text-shadow: none;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 52px,
+      rgba(230, 90, 110, 0.5) 52px 54px,
+      transparent 54px
+    ),
+    repeating-linear-gradient(180deg, #fffdf6 0 33px, #c9d8ec 33px 34px);
+  clip-path: polygon(
+    0 3%, 4% 0, 9% 2.5%, 15% 0.5%, 21% 3%, 28% 1%, 35% 2.8%, 42% 0.4%,
+    50% 2.6%, 57% 0.8%, 64% 3%, 71% 0.6%, 79% 2.4%, 86% 0.3%, 93% 2.7%,
+    100% 1%, 100% 97%, 95% 100%, 89% 97.5%, 82% 99.6%, 75% 97.2%,
+    68% 99.4%, 60% 97%, 52% 99.6%, 44% 97.4%, 36% 99.5%, 28% 97.2%,
+    20% 99.6%, 12% 97.4%, 6% 99.8%, 0 97%
+  );
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.35));
+  transform: rotate(-1deg);
+}
+
+.break-tape {
+  position: absolute;
+  top: 10px;
+  width: 96px;
+  height: 26px;
+  background: rgba(255, 214, 230, 0.8);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.break-tape-left {
+  left: 18%;
+  transform: rotate(-6deg);
+}
+
+.break-tape-right {
+  right: 14%;
+  transform: rotate(5deg);
+}
+
+.break-page-date,
+.break-page-title,
+.break-page-text {
+  margin: 0;
+  font-family: "Playwrite VN", var(--doc-font, cursive);
+  font-weight: 400;
+  line-height: 34px;
+  overflow-wrap: anywhere;
+}
+
+.break-page-date {
+  color: #8a6a7d;
+  font-size: 13px;
+}
+
+.break-page-title {
+  padding: 0;
+  color: #3a3340;
+  font-size: 21px;
+}
+
+.break-page-text {
+  color: #6a5463;
+  font-size: 16px;
+}
+
+.break-page-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.break-page-photos button {
+  padding: 6px 6px 18px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+  cursor: zoom-in;
+}
+
+.break-page-photos button:nth-child(odd) {
+  transform: rotate(-3deg);
+}
+
+.break-page-photos button:nth-child(even) {
+  transform: rotate(2.5deg);
+}
+
+.break-page-photos img {
+  display: block;
+  width: 110px;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+@media (max-width: 680px) {
+  .break-chapter .break-gap {
+    height: 56px;
+  }
+
+  .break-page {
+    padding: 40px 18px 40px 46px;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 32px,
+        rgba(230, 90, 110, 0.5) 32px 34px,
+        transparent 34px
+      ),
+      repeating-linear-gradient(180deg, #fffdf6 0 33px, #c9d8ec 33px 34px);
+  }
+
+  .break-page-title {
+    font-size: 18px;
+  }
+
+  .break-page-photos img {
+    width: 84px;
+  }
+}
+
+/* ---- Event types: die-cut stickers around the edges, plus a pattern ---- */
+
+.timeline-card.has-activity {
+  isolation: isolate;
+}
+
+.timeline-card.has-activity::after {
+  display: none;
+}
+
+.event-stickers {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Washi tape on the corner opposite the hero sticker */
+.event-stickers::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 92px;
+  height: 24px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 6px, transparent 6px 12px),
+    color-mix(in srgb, var(--mood-tint, #ffb3d6) 55%, #ffffff);
+  opacity: 0.85;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+}
+
+.event-sticker {
+  position: absolute;
+  --r: 0deg;
+  font-size: 30px;
+  line-height: 1;
+  text-shadow: none;
+  /* white die-cut edge, then a soft drop shadow */
+  filter:
+    drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff)
+    drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+    drop-shadow(0 5px 6px rgba(0, 0, 0, 0.22));
+  transform: rotate(var(--r));
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.timeline-card:hover .event-sticker {
+  transform: rotate(calc(var(--r) * -1)) scale(1.1);
+}
+
+.event-sticker.sticker-0 {
+  top: -26px;
+  font-size: 52px;
+  --r: 10deg;
+}
+
+.event-sticker.sticker-1 {
+  bottom: -18px;
+  font-size: 36px;
+  --r: -12deg;
+}
+
+.event-sticker.sticker-2 {
+  top: 42%;
+  font-size: 30px;
+  --r: 14deg;
+}
+
+.event-sticker.sticker-3 {
+  bottom: -14px;
+  font-size: 26px;
+  --r: 6deg;
+}
+
+/* Hero sticker sits on the corner away from the timeline dot; mirror per side */
+.timeline-card.side-left .sticker-0 { right: 20px; }
+.timeline-card.side-left .sticker-1 { left: -14px; }
+.timeline-card.side-left .sticker-2 { right: -18px; }
+.timeline-card.side-left .sticker-3 { right: 30%; }
+.timeline-card.side-left .event-stickers::before { left: 22px; transform: rotate(-4deg); }
+
+.timeline-card.side-right .sticker-0 { left: 20px; --r: -10deg; }
+.timeline-card.side-right .sticker-1 { right: -14px; --r: 12deg; }
+.timeline-card.side-right .sticker-2 { left: -18px; --r: -14deg; }
+.timeline-card.side-right .sticker-3 { left: 30%; --r: -6deg; }
+.timeline-card.side-right .event-stickers::before { right: 22px; transform: rotate(4deg); }
+
+/* Garland: little things hanging along the top edge */
+.event-garland {
+  position: absolute;
+  top: -12px;
+  left: 24%;
+  right: 24%;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.event-garland::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -6px;
+  right: -6px;
+  height: 18px;
+  border-bottom: 1.5px solid rgba(110, 80, 60, 0.45);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+.event-garland > span {
+  position: relative;
+  font-size: 17px;
+  line-height: 1;
+  transform: translateY(var(--drop, 0));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+}
+
+.activity-christmas .event-garland > span {
+  width: 9px;
+  height: 13px;
+  margin-top: 8px;
+  border-radius: 50% 50% 45% 45%;
+  background: currentColor;
+  color: #e5484d;
+  font-size: 0;
+  box-shadow: 0 0 10px 2px currentColor;
+}
+
+.activity-christmas .event-garland > span:nth-child(3n + 2) { color: #f5c542; }
+.activity-christmas .event-garland > span:nth-child(3n) { color: #30a46c; }
+
+.activity-valentine .event-garland > span {
+  color: #e93d82;
+  font-size: 16px;
+}
+
+.event-decor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+/* Picnic: gingham blanket along the bottom */
+.activity-picnic .event-decor {
+  background:
+    linear-gradient(90deg, rgba(229, 72, 77, 0.22) 50%, transparent 0) 0 100% / 28px 70px repeat-x,
+    linear-gradient(rgba(229, 72, 77, 0.22) 50%, transparent 0) 0 100% / 28px 28px;
+  mask-image: linear-gradient(180deg, transparent 55%, #000 100%);
+}
+
+/* Concert: stage light beams from the top */
+.activity-concert .event-decor {
+  background:
+    conic-gradient(from 160deg at 20% -10%, transparent 0 8deg, rgba(255, 210, 90, 0.5) 8deg 18deg, transparent 18deg),
+    conic-gradient(from 175deg at 80% -10%, transparent 0 10deg, rgba(160, 120, 255, 0.45) 10deg 22deg, transparent 22deg),
+    conic-gradient(from 168deg at 50% -10%, transparent 0 9deg, rgba(255, 120, 190, 0.4) 9deg 19deg, transparent 19deg);
+}
+
+/* Movie night: film strip along the bottom edge */
+.activity-movie .event-decor {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10px, rgba(255, 255, 255, 0.9) 10px 18px) 0 calc(100% - 7px) / 100% 8px no-repeat,
+    linear-gradient(rgba(40, 32, 38, 0.55), rgba(40, 32, 38, 0.55)) 0 100% / 100% 22px no-repeat;
+  opacity: 0.7;
+}
+
+/* Beach: waves at the bottom */
+.activity-beach .event-decor {
+  background:
+    radial-gradient(circle at 50% 0, transparent 14px, rgba(80, 180, 220, 0.35) 15px) 0 100% / 40px 26px repeat-x,
+    linear-gradient(transparent 70%, rgba(80, 180, 220, 0.25)) 0 0 / 100% 100%;
+}
+
+/* Birthday, festival, new year's: confetti */
+.activity-birthday .event-decor,
+.activity-festival .event-decor,
+.activity-holiday .event-decor {
+  background:
+    radial-gradient(circle, rgba(255, 99, 146, 0.55) 2.5px, transparent 3px) 0 0 / 46px 46px,
+    radial-gradient(circle, rgba(255, 196, 0, 0.55) 2.5px, transparent 3px) 14px 22px / 52px 52px,
+    radial-gradient(circle, rgba(70, 170, 255, 0.5) 2px, transparent 2.5px) 30px 8px / 38px 38px;
+  mask-image: linear-gradient(180deg, #000, transparent 70%);
+}
+
+/* Festival: string lights along the top */
+.activity-festival .event-decor::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0 auto;
+  height: 22px;
+  background:
+    radial-gradient(circle at 50% 70%, rgba(255, 214, 102, 0.95) 4px, transparent 5px) 0 0 / 36px 22px repeat-x,
+    radial-gradient(ellipse at 50% -40%, transparent 15px, rgba(90, 80, 70, 0.4) 16px, transparent 17px) 0 0 / 36px 22px repeat-x;
+}
+
+/* Road trip: a dashed road line */
+.activity-road-trip .event-decor {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0 22px, transparent 22px 40px) 0 calc(100% - 13px) / 100% 4px no-repeat,
+    linear-gradient(rgba(70, 70, 78, 0.45), rgba(70, 70, 78, 0.45)) 0 100% / 100% 30px no-repeat;
+  opacity: 0.7;
+}
+
+/* Hike & outdoors: hills at the bottom */
+.activity-outdoors .event-decor {
+  background:
+    radial-gradient(ellipse 60% 70px at 25% 100%, rgba(95, 170, 110, 0.4) 98%, transparent),
+    radial-gradient(ellipse 55% 90px at 80% 100%, rgba(70, 140, 95, 0.35) 98%, transparent);
+}
+
+/* Anniversary & a first: soft sparkles */
+.activity-anniversary .event-decor,
+.activity-first .event-decor {
+  background:
+    radial-gradient(circle, rgba(214, 170, 60, 0.7) 1.5px, transparent 2px) 0 0 / 34px 34px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 1.5px, transparent 2px) 17px 17px / 34px 34px,
+    radial-gradient(circle at 85% 15%, rgba(255, 215, 120, 0.45), transparent 40%);
+}
+
+/* Dinner date: candle glow */
+.activity-dinner-date .event-decor {
+  background: radial-gradient(circle at 85% 85%, rgba(255, 170, 70, 0.5), transparent 45%);
+}
+
+/* Tết: red and gold, with a lucky glow in the corners */
+.activity-tet .event-decor {
+  background:
+    radial-gradient(circle at 100% 0, rgba(214, 40, 40, 0.4), transparent 38%),
+    radial-gradient(circle at 0 100%, rgba(214, 40, 40, 0.3), transparent 34%),
+    radial-gradient(circle, rgba(230, 180, 40, 0.65) 1.5px, transparent 2px) 0 0 / 30px 30px;
+  opacity: 0.65;
+}
+
+/* Valentine's: tiny hearts and a blush */
+.activity-valentine .event-decor,
+.activity-womens-day .event-decor {
+  background:
+    radial-gradient(circle at 50% 0, rgba(255, 105, 160, 0.35), transparent 55%),
+    radial-gradient(circle, rgba(233, 61, 130, 0.45) 2px, transparent 2.5px) 0 0 / 26px 26px,
+    radial-gradient(circle, rgba(255, 180, 210, 0.6) 3px, transparent 3.5px) 13px 13px / 26px 26px;
+  mask-image: linear-gradient(180deg, #000, transparent 75%);
+}
+
+/* Trung Thu: a big full moon glowing behind the corner */
+.activity-mid-autumn .event-decor {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 236, 170, 1) 0 30px, rgba(255, 214, 120, 0.9) 46px, rgba(255, 210, 110, 0.3) 50px, transparent 120px),
+    linear-gradient(200deg, rgba(60, 70, 140, 0.18), transparent 60%);
+}
+
+/* Halloween: purple dusk and orange glow from below */
+.activity-halloween .event-decor {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 110%, rgba(255, 140, 40, 0.45), transparent 70%),
+    linear-gradient(180deg, rgba(110, 60, 160, 0.25), transparent 60%);
+}
+
+/* Christmas: falling snow */
+.activity-christmas .event-decor {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 2px, transparent 2.5px) 0 0 / 34px 34px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 1.5px, transparent 2px) 17px 11px / 28px 28px,
+    linear-gradient(180deg, rgba(48, 120, 90, 0.18), transparent 50%, rgba(200, 40, 50, 0.15));
+  opacity: 0.8;
+}
+
+/* New Year's Eve: two firework bursts and a night-sky top */
+.activity-new-year .event-decor {
+  background:
+    radial-gradient(circle at 82% 22%, rgba(255, 220, 120, 0.9) 0 3px, transparent 4px),
+    radial-gradient(circle at 18% 30%, rgba(255, 150, 200, 0.9) 0 3px, transparent 4px),
+    linear-gradient(180deg, rgba(40, 40, 90, 0.22), transparent 55%);
+  opacity: 0.7;
+}
+
+.activity-new-year .event-decor::before,
+.activity-new-year .event-decor::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 210, 90, 0.75) 0 4deg, transparent 4deg 22deg);
+  mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%);
+}
+
+.activity-new-year .event-decor::before {
+  top: calc(22% - 70px);
+  left: calc(82% - 70px);
+  width: 140px;
+  height: 140px;
+}
+
+.activity-new-year .event-decor::after {
+  top: calc(30% - 52px);
+  left: calc(18% - 52px);
+  width: 104px;
+  height: 104px;
+  background: repeating-conic-gradient(rgba(255, 120, 190, 0.7) 0 4deg, transparent 4deg 22deg);
+}
+
+@media (max-width: 680px) {
+  .event-sticker { font-size: 24px; }
+  .event-sticker.sticker-0 { top: -20px; font-size: 40px; }
+  .event-sticker.sticker-1 { font-size: 28px; }
+  .event-sticker.sticker-2 { display: none; }
+  .event-sticker.sticker-3 { font-size: 22px; }
+  .event-stickers::before { width: 64px; height: 18px; }
+  .event-garland { left: 32%; right: 22%; }
+  .event-garland > span:nth-child(even) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-sticker { transition: none; }
 }

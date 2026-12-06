@@ -13,6 +13,7 @@ import {
   isPeriod,
   looksLikeBreak,
 } from "./eventModel";
+import { activityFor } from "./activities";
 import { moodFor } from "./moods";
 
 const STRIP_COPIES = 3;
@@ -219,6 +220,7 @@ export default function Event({
   const period = isPeriod(event);
   const breakPeriod = looksLikeBreak(event);
   const mood = moodFor(event);
+  const activity = activityFor(event);
 
   useEffect(() => {
     if (!activePhoto) return undefined;
@@ -278,7 +280,7 @@ export default function Event({
           event.cardType || "month-1"
         } ${period ? "is-period" : ""} ${breakPeriod ? "is-break" : ""} ${
           mood && !breakPeriod ? `has-mood mood-${mood.id}` : ""
-        }`}
+        } ${activity ? `has-activity activity-${activity.id}` : ""}`}
         data-event-id={event.time}
         data-event-index={idx}
         data-progress-key={event.progressKey}
@@ -315,6 +317,35 @@ export default function Event({
               : undefined
         }
       >
+        {activity ? (
+          <>
+            <span className="event-decor" aria-hidden="true" />
+            {activity.garland ? (
+              <span className="event-garland" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, i) => (
+                  <span
+                    key={i}
+                    style={{ "--drop": `${Math.round(Math.sin((Math.PI * i) / 8) * 12)}px` }}
+                  >
+                    {activity.garland}
+                  </span>
+                ))}
+              </span>
+            ) : null}
+            <span className="event-stickers" title={activity.label}>
+              {activity.stickers.map((sticker, i) => (
+                <span
+                  key={`${sticker}-${i}`}
+                  className={`event-sticker sticker-${i}`}
+                  aria-hidden="true"
+                >
+                  {sticker}
+                </span>
+              ))}
+              <span className="visually-hidden">{activity.label}</span>
+            </span>
+          </>
+        ) : null}
         <div className="timeline-dot" aria-hidden="true" />
         <div className="timeline-line" aria-hidden="true" />
         <div className="timeline-meta">

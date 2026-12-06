@@ -16,7 +16,8 @@ import originalCss from "./styles.original.css?raw";
 import defaultLoveNotes from "../../shared/loveNotes.json";
 import Event from "./Event";
 import { fetchEvents, fetchLoveNotes } from "./api";
-import { breakMsBetween } from "./eventModel";
+import BreakChapter from "./BreakChapter";
+import { breakMsBetween, isBreak } from "./eventModel";
 
 const MOBILE_QUERY = "(max-width: 768px)";
 const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
@@ -847,6 +848,13 @@ function TimelinePage({ themeLink = null }) {
     const items = [];
     let lastMonth = null;
     enrichedEvents.forEach((evt, idx) => {
+      // Breaks get their own chapter outside the month groups, and the month
+      // after a break starts with its own heading again.
+      if (isBreak(evt)) {
+        items.push({ type: "break", data: evt, idx });
+        lastMonth = null;
+        return;
+      }
       if (evt.monthKey !== lastMonth) {
         const monthProgressKey = `month-${evt.monthKey}`;
         items.push({
@@ -1215,6 +1223,18 @@ function TimelinePage({ themeLink = null }) {
         ) : null}
         <div className="timeline-list">
           {timelineItems.map((item) => {
+            if (item.type === "break") {
+              return (
+                <BreakChapter
+                  key={`break-${item.data.time}-${item.idx}`}
+                  event={item.data}
+                  locale={locale}
+                  onOpenPhoto={(src) =>
+                    setActiveWallPhoto({ src, eventName: item.data.name })
+                  }
+                />
+              );
+            }
             if (item.type === "month") {
               return (
                 <div
@@ -1348,7 +1368,20 @@ export default function App() {
       document.head.appendChild(node);
     }
     node.textContent = themeFor(path);
-  }, [path]);
+
+    // Keep the hidden /now page out of search results.
+    let robots = document.querySelector('meta[name="robots"]');
+    if (isNow) {
+      if (!robots) {
+        robots = document.createElement("meta");
+        robots.name = "robots";
+        document.head.appendChild(robots);
+      }
+      robots.content = "noindex";
+    } else if (robots) {
+      robots.remove();
+    }
+  }, [path, isNow]);
 
   const navigate = (to) => {
     window.history.pushState({}, "", to);
@@ -1358,18 +1391,17 @@ export default function App() {
 
   if (path.startsWith("/admin")) return <AdminStudio />;
 
-  // The theme link lives inside the page so overlays (memory mode, photo
-  // viewer) stack above it instead of hiding their own close buttons.
+  // /now is hidden: nothing on the main page links to it, so it's reachable
+  // only by its URL. It keeps a way back to the main page. The link lives
+  // inside the page so overlays (memory mode, photo viewer) stack above it.
   return (
     <TimelinePage
       themeLink={
-        <button
-          type="button"
-          className="theme-link"
-          onClick={() => navigate(isNow ? "/" : NOW_PATH)}
-        >
-          {isNow ? "the original" : "another look"}
-        </button>
+        isNow ? (
+          <button type="button" className="theme-link" onClick={() => navigate("/")}>
+            the original
+          </button>
+        ) : null
       }
     />
   );

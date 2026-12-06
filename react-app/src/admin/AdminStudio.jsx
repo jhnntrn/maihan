@@ -14,6 +14,7 @@ import {
   isBreak,
   isPeriod,
 } from "../eventModel";
+import { ACTIVITIES, ACTIVITY_GROUPS, activityFor } from "../activities";
 import { MOODS, moodFor } from "../moods";
 import { fileToOptimizedPicture } from "./images";
 
@@ -319,6 +320,7 @@ function PhotoField({ pictures, onChange, notify }) {
 function EventPreview({ event }) {
   const breakPeriod = isBreak(event) || event.mood === "break";
   const mood = moodFor(event);
+  const activity = activityFor(event);
   const date = event.time ? formatEventDate(event) : "No date yet";
 
   return (
@@ -329,6 +331,15 @@ function EventPreview({ event }) {
       style={mood ? { "--mood-tint": mood.tint } : undefined}
       aria-label="Timeline preview"
     >
+      {activity ? (
+        <span className="preview-stickers" title={activity.label} aria-hidden="true">
+          {activity.stickers.map((sticker, i) => (
+            <span key={`${sticker}-${i}`} className={`preview-sticker sticker-${i}`}>
+              {sticker}
+            </span>
+          ))}
+        </span>
+      ) : null}
       <p className="preview-date">
         {date}
         {isPeriod(event) ? ` · ${formatPeriodLength(event)}` : ""}
@@ -474,6 +485,50 @@ function EventEditor({ event, onChange, onDelete, onClose, notify }) {
             </div>
             <p className="field-hint">
               Sets the card color. Without one, the card uses its month color.
+            </p>
+          </fieldset>
+
+          <fieldset className="field mood-picker">
+            <legend className="field-label">What we did</legend>
+            <div className="mood-options">
+              <label className={!event.activity ? "is-selected" : ""}>
+                <input
+                  type="radio"
+                  name="activity"
+                  checked={!event.activity}
+                  onChange={() => {
+                    const next = { ...event };
+                    delete next.activity;
+                    onChange(next);
+                  }}
+                />
+                None
+              </label>
+            </div>
+            {ACTIVITY_GROUPS.map((group) => (
+              <div key={group.id} className="activity-group">
+                <p className="activity-group-label">{group.label}</p>
+                <div className="mood-options">
+                  {ACTIVITIES.filter((activity) => activity.group === group.id).map((activity) => (
+                    <label
+                      key={activity.id}
+                      className={event.activity === activity.id ? "is-selected" : ""}
+                    >
+                      <input
+                        type="radio"
+                        name="activity"
+                        checked={event.activity === activity.id}
+                        onChange={() => update({ activity: activity.id })}
+                      />
+                      <span aria-hidden="true">{activity.emoji}</span>
+                      {activity.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <p className="field-hint">
+              Adds stickers around the card, and a little decoration for most types.
             </p>
           </fieldset>
 
@@ -652,6 +707,11 @@ function EventsPane({ events, setEvents, selectedId, setSelectedId, notify }) {
                           </span>
                         </span>
                         <span className="event-row-tags">
+                          {activityFor(event) ? (
+                            <span className="tag" title={activityFor(event).label}>
+                              {activityFor(event).emoji}
+                            </span>
+                          ) : null}
                           {moodFor(event) && !isBreak(event) ? (
                             <span
                               className="tag tag-mood"
