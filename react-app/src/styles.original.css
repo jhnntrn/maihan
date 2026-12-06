@@ -2529,3 +2529,21 @@ button.button-danger {
   color: var(--accent);
   transform: translateY(-1px);
 }
+
+/* Structural support for markup shared with the current theme. */
+.memory-popover {
+  margin: 0;
+  list-style: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -20,6 +20,14 @@
   --intro: #a89f78;
   --heading: #8a8158;
   --heading-soft: #a89f78;
+  /* Text that sits directly on the darkened photo needs a light tone to
+     reach readable contrast; the old golds measured below 3:1 there. */
+  --on-photo: #f6efd6;
+  --on-photo-soft: #e6dbb2;
+  --on-photo-glow:
+    0 1px 2px rgba(20, 17, 8, 0.55), 0 4px 18px rgba(20, 17, 8, 0.45);
+  --control-height: 44px;
+  --focus-ring: 0 0 0 2px #fcf9ec, 0 0 0 4px #1d1a10;
   --bg:
     radial-gradient(circle at 20% 20%, #f6f0da, #f1ebd2 38%),
     radial-gradient(circle at 80% 0%, #ece5c6, #faf6e6 42%),
@@ -285,11 +293,20 @@ h3 {
   padding: 0.25em 0.1em;
   font-size: clamp(23px, 4.6vw, 34px);
   line-height: 1.6;
-  color: var(--heading);
+  color: var(--on-photo);
 }
 
 .sentence-intro {
-  color: var(--intro);
+  color: var(--on-photo-soft);
+}
+
+.sentence *,
+.totals-heading,
+.timeline > h2,
+.timeline > .timeline-note,
+.photo-wall-header h2,
+.photo-wall-header p {
+  text-shadow: var(--on-photo-glow);
 }
 
 .sentence-list {
@@ -304,11 +321,11 @@ h3 {
   display: inline-flex;
   align-items: baseline;
   font-weight: 700;
-  color: var(--heading);
   white-space: nowrap;
   perspective: 800px;
   gap: 6px;
   font-size: 1.08em;
+  color: var(--on-photo);
 }
 
 .unit-number {
@@ -395,22 +412,26 @@ h3 {
   animation: caret 1200ms step-end infinite;
 }
 
-.memory-widget {
+.top-controls {
   position: fixed;
   top: 16px;
-  left: 164px;
+  left: 16px;
   z-index: 11;
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 8px;
-  justify-items: start;
+}
+
+.memory-widget {
+  display: flex;
 }
 
 .memory-bell {
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   border: 1px solid rgba(187, 180, 149, 0.72);
   border-radius: 14px;
@@ -429,10 +450,7 @@ h3 {
   box-shadow: 0 14px 30px rgba(172, 163, 124, 0.3);
 }
 
-.memory-bell:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
+
 
 .memory-bell > span:first-child {
   font-size: 20px;
@@ -451,16 +469,24 @@ h3 {
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
+  font-family: var(--doc-font);
   font-size: 11px;
+  font-weight: 700;
   line-height: 1;
+  text-shadow: none;
   box-shadow: 0 6px 14px rgba(172, 163, 124, 0.35);
 }
 
 .memory-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  margin: 0;
+  list-style: none;
   display: grid;
   gap: 8px;
   width: min(280px, calc(100vw - 32px));
-  max-height: min(420px, calc(100vh - 82px));
+  max-height: min(420px, calc(100dvh - 90px));
   overflow: auto;
   padding: 8px;
   border: 1px solid rgba(187, 180, 149, 0.72);
@@ -496,17 +522,16 @@ h3 {
   box-shadow: 0 14px 30px rgba(172, 163, 124, 0.3);
 }
 
-.memory-preview:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
+
 
 .memory-preview-badge {
-  color: var(--accent);
+  color: #6f6643;
+  font-family: var(--doc-font);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-shadow: none;
 }
 
 .memory-preview strong {
@@ -516,19 +541,19 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.memory-preview span:last-child {
+.memory-preview-date {
   color: var(--subtext);
-  font-size: 12px;
+  font-family: var(--doc-font);
+  font-size: 13px;
+  text-shadow: none;
 }
 
 .memory-mode-button {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 11;
+  height: var(--control-height);
   border: 1px solid rgba(172, 163, 124, 0.46);
   border-radius: 14px;
-  padding: 10px 13px;
+  padding: 0 14px;
+  backdrop-filter: blur(8px);
   background: rgba(252, 249, 235, 0.86);
   color: var(--accent);
   box-shadow: var(--shadow);
@@ -782,6 +807,8 @@ h3 {
 }
 
 .memory-mode-count {
+  position: relative;
+  z-index: 20;
   margin-top: 10px;
   padding: 8px 13px;
   border: 1px solid rgba(187, 180, 149, 0.72);
@@ -859,7 +886,8 @@ h3 {
 }
 
 .memory-mode-info span {
-  font-size: 13px;
+  font-family: var(--doc-font);
+  font-size: 14px;
 }
 
 .memory-mode-placeholder {
@@ -901,11 +929,12 @@ h3 {
 
 .memory-mode-close {
   position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  top: 16px;
+  right: 16px;
+  z-index: 30;
+  width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
   padding: 0;
   border: 1px solid rgba(252, 249, 235, 0.72);
   border-radius: 8px;
@@ -938,8 +967,17 @@ h3 {
   padding: 0.08em 0.06em 0.16em;
   font-size: clamp(20px, 3.4vw, 28px);
   line-height: 1.36;
-  color: var(--intro);
+  color: var(--on-photo-soft);
   letter-spacing: 0.01em;
+}
+
+.timeline > h2,
+.photo-wall-header h2 {
+  color: var(--on-photo);
+}
+
+.timeline > .timeline-note {
+  color: var(--on-photo-soft);
 }
 
 .timeline {
@@ -1262,6 +1300,11 @@ h3 {
   left: clamp(20px, 9vw, 28px);
 }
 
+.timeline-card.side-right::after {
+  right: auto;
+  left: 14px;
+}
+
 .timeline-card.side-right .timeline-dot {
   right: clamp(14px, 7vw, 22px);
 }
@@ -1279,7 +1322,7 @@ h3 {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 999px;
-  color: var(--heading);
+  color: #5f573a;
   font-weight: 700;
   font-size: clamp(16px, 3vw, 20px);
   line-height: 1.4;
@@ -1392,10 +1435,9 @@ h3 {
 
 .photo-wall-header p {
   margin: 0;
-  color: var(--subtext);
+  color: var(--on-photo-soft);
   font-size: clamp(16px, 2.6vw, 19px);
   line-height: 1.35;
-  text-shadow: var(--text-glow);
 }
 
 .photo-wall-grid {
@@ -2283,13 +2325,32 @@ button.button-danger {
 }
 
 @media (max-width: 680px) {
-  .memory-widget {
+  :root {
+    --control-height: 40px;
+  }
+
+  .top-controls {
     top: 10px;
-    left: 134px;
+    left: 10px;
+    gap: 6px;
   }
 
   .memory-popover {
-    width: min(230px, calc(100vw - 20px));
+    width: min(300px, calc(100vw - 20px));
+  }
+
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  /* Leave a lane for the story rail so it never sits on top of cards. */
+  .timeline-list {
+    padding-left: 26px;
+  }
+
+  .timeline-card.vertical {
+    width: 100%;
   }
 
   .memory-preview {
@@ -2301,9 +2362,7 @@ button.button-danger {
   }
 
   .memory-mode-button {
-    top: 10px;
-    left: 10px;
-    padding: 9px 10px;
+    padding: 0 11px;
     font-size: 13px;
   }
 
@@ -2370,10 +2429,10 @@ button.button-danger {
   }
 
   .story-progress {
-    left: 8px;
+    left: 6px;
     gap: 7px;
     max-height: 62vh;
-    padding: 11px 5px;
+    padding: 11px 3px;
     overflow: auto;
     scrollbar-width: none;
   }
@@ -2474,11 +2533,12 @@ button.button-danger {
 
 .theme-link {
   position: fixed;
-  top: 18px;
-  right: 18px;
-  z-index: 1400;
-  padding: 8px 16px;
-  font-size: 13px;
+  top: 16px;
+  right: 16px;
+  z-index: 11;
+  height: var(--control-height);
+  padding: 0 16px;
+  font-size: 14px;
   color: var(--subtext);
   background: rgba(252, 249, 235, 0.9);
   border: 1px solid var(--border);
@@ -2491,7 +2551,8 @@ button.button-danger {
     transform 140ms ease;
 }
 
-.theme-link:hover {
+.theme-link:hover,
+.theme-link:focus-visible {
   color: var(--text);
   transform: translateY(-1px);
 }
@@ -2529,13 +2590,16 @@ button.button-danger {
 .event-date,
 .total-label,
 .total-value,
-.story-progress-label,
-.memory-mode-info,
-.memory-mode-count,
-.memory-preview,
 .photo-wall-header p {
   padding: 0.14em 0.1em 0.2em;
   line-height: 1.55;
+}
+
+.story-progress-label,
+.memory-mode-info,
+.memory-mode-count,
+.memory-preview {
+  line-height: 1.45;
 }
 
 .event-name {
@@ -2555,4 +2619,87 @@ button.button-danger {
 .photo-wall-header h2,
 .photo-wall-header p {
   padding-left: 0.1em;
+}
+
+/* One focus treatment that reads on both the cream panels and the photo. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #1d1a10;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(252, 249, 235, 0.85);
+}
+
+.memory-mode button:focus-visible,
+.photo-modal-backdrop button:focus-visible {
+  outline-color: #fcf9ec;
+  box-shadow: 0 0 0 5px rgba(17, 16, 11, 0.6);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (hover: none) {
+  .event-photo-button:hover img {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit-digit.flip,
+  .total-digit.flip,
+  .note-text.typing,
+  .note-text.erasing,
+  .note-text.done {
+    animation: none;
+  }
+
+  .theme-link,
+  .event-photo-button img {
+    transition: none;
+  }
+}
+
+/* Close glyphs: the script face draws "×" as a speck, so use the text face. */
+.memory-mode-close,
+.photo-modal-close,
+.toast button {
+  font-family: var(--doc-font);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.photo-modal-close {
+  width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
+}
+
+@media (max-width: 680px) {
+  .theme-link {
+    top: 10px;
+    right: 10px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .memory-mode-placeholder {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .memory-mode-deck {
+    width: min(30vw, 130px);
+  }
 }

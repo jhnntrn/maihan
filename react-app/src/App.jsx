@@ -1,4 +1,12 @@
-import { memo, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BASE_DATE, clampToStop, diffParts } from "../../shared/dateDiff";
 import eventsUrl from "../../shared/events.json?url";
@@ -838,6 +846,14 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
     setCurrent(null);
   }, [photos]);
 
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   if (!photos.length) return null;
 
   const pullNext = () => {
@@ -885,6 +901,7 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
         className="memory-mode-close"
         onClick={onClose}
         aria-label={labels.closeMemoryMode}
+        autoFocus
       >
         ×
       </button>
@@ -906,7 +923,9 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
               );
             })}
           </div>
-          <span className="memory-mode-count">{remainingCount} left</span>
+          <span className="memory-mode-count" aria-live="polite">
+            {remainingCount} left
+          </span>
         </div>
 
         <div className="memory-mode-focus">
@@ -991,7 +1010,7 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
   );
 }
 
-function TimelinePage() {
+function TimelinePage({ themeLink = null }) {
   const prefersReducedMotion = useReducedMotion();
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined"
@@ -1020,6 +1039,7 @@ function TimelinePage() {
   const [introVisible, setIntroVisible] = useState(false);
 
   const storyRef = useRef(null);
+  const topControlsRef = useRef(null);
   const prevDiffRef = useRef(null);
   const prevTotalsRef = useRef({
     days: null,
@@ -1484,6 +1504,30 @@ function TimelinePage() {
 
   const reduceMotion = prefersReducedMotion;
 
+  useEffect(() => {
+    if (!memoryOpen && !activeWallPhoto) return undefined;
+
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      setActiveWallPhoto(null);
+      setMemoryOpen(false);
+    };
+    const onPointerDown = (event) => {
+      if (!topControlsRef.current?.contains(event.target)) {
+        setMemoryOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    if (memoryOpen) document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [memoryOpen, activeWallPhoto]);
+
+  const closeMemoryMode = useCallback(() => setMemoryModeOpen(false), []);
+
   const scrollToMemoryEvent = (memory) => {
     if (!memory) return;
     scrollToEventTime(memory.event.time);
@@ -1507,50 +1551,61 @@ function TimelinePage() {
         label={t.storyProgress}
         onSelect={(item) => scrollToProgressKey(item.targetKey)}
       />
-      {memoryMatches.length ? (
-        <div className="memory-widget">
-          <button
-            type="button"
-            className="memory-bell"
-            onClick={() => setMemoryOpen((open) => !open)}
-            aria-label="Toggle memory reminders"
-            aria-expanded={memoryOpen}
-          >
-            <span aria-hidden="true">🔔</span>
-            <span className="memory-count">{memoryMatches.length}</span>
-          </button>
-          {memoryOpen ? (
-            <div className="memory-popover" role="list">
-              {memoryMatches.map((memory) => (
-                <button
-                  key={`${memory.event.time}-${memory.event.name}`}
-                  type="button"
-                  className="memory-preview"
-                  onClick={() => scrollToMemoryEvent(memory)}
-                  role="listitem"
-                >
-                  <span className="memory-preview-badge">{memory.label}</span>
-                  <strong>{memory.event.name}</strong>
-                  <span>
-                    {memory.date.toLocaleDateString(locale, {
-                      day: "numeric",
-                      month: "short",
-                    })}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      <button
-        type="button"
-        className="memory-mode-button"
-        onClick={() => setMemoryModeOpen(true)}
-        disabled={!photoWallItems.length}
-      >
-        {t.memoryMode}
-      </button>
+      <div className="top-controls" ref={topControlsRef}>
+        <button
+          type="button"
+          className="memory-mode-button"
+          onClick={() => setMemoryModeOpen(true)}
+          disabled={!photoWallItems.length}
+        >
+          {t.memoryMode}
+        </button>
+        {memoryMatches.length ? (
+          <div className="memory-widget">
+            <button
+              type="button"
+              className="memory-bell"
+              onClick={() => setMemoryOpen((open) => !open)}
+              aria-label={`${memoryMatches.length} memory reminder${
+                memoryMatches.length === 1 ? "" : "s"
+              }`}
+              aria-expanded={memoryOpen}
+              aria-controls="memory-popover"
+            >
+              <span aria-hidden="true">🔔</span>
+              <span className="memory-count" aria-hidden="true">
+                {memoryMatches.length}
+              </span>
+            </button>
+            {memoryOpen ? (
+              <ul className="memory-popover" id="memory-popover">
+                {memoryMatches.map((memory) => (
+                  <li key={`${memory.event.time}-${memory.event.name}`}>
+                    <button
+                      type="button"
+                      className="memory-preview"
+                      onClick={() => scrollToMemoryEvent(memory)}
+                    >
+                      <span className="memory-preview-badge">
+                        {memory.label}
+                      </span>
+                      <strong>{memory.event.name}</strong>
+                      <span className="memory-preview-date">
+                        {memory.date.toLocaleDateString(locale, {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {themeLink}
       <header className="hero-spacer" aria-hidden="true" />
 
       <ClockSentence
@@ -1563,11 +1618,20 @@ function TimelinePage() {
       <h2 className="totals-heading">{t.totalsHeading}</h2>
       <Totals totals={totals} prevTotalsRef={prevTotalsRef} labels={t} />
 
-      <section className="note" aria-live="polite">
-        <p key={noteIndex} className={`note-text ${notePhase}`}>
-          {typedNote}
-        </p>
-      </section>
+      {loveNotes.length ? (
+        <section className="note" aria-label="Love note">
+          <p
+            key={noteIndex}
+            className={`note-text ${notePhase}`}
+            aria-hidden="true"
+          >
+            {typedNote}
+          </p>
+          <span className="visually-hidden">
+            {loveNotes[noteIndex % loveNotes.length]}
+          </span>
+        </section>
+      ) : null}
 
       <section className="timeline" aria-label="Our storyline" ref={storyRef}>
         <h2>{t.timelineHeading}</h2>
@@ -1633,7 +1697,7 @@ function TimelinePage() {
             photos={photoWallItems}
             labels={t}
             locale={locale}
-            onClose={() => setMemoryModeOpen(false)}
+            onClose={closeMemoryMode}
           />
         ) : null}
         {activeWallPhoto ? (
@@ -1661,6 +1725,7 @@ function TimelinePage() {
                 className="photo-modal-close"
                 onClick={() => setActiveWallPhoto(null)}
                 aria-label={t.closePhoto}
+                autoFocus
               >
                 ×
               </button>
@@ -1706,16 +1771,19 @@ export default function App() {
 
   if (path.startsWith("/admin")) return <AdminPage />;
 
+  // The theme link lives inside the page so overlays (memory mode, photo
+  // viewer) stack above it instead of hiding their own close buttons.
   return (
-    <>
-      <button
-        type="button"
-        className="theme-link"
-        onClick={() => navigate(isOriginal ? "/" : "/original")}
-      >
-        {isOriginal ? "back to now" : "the original"}
-      </button>
-      <TimelinePage />
-    </>
+    <TimelinePage
+      themeLink={
+        <button
+          type="button"
+          className="theme-link"
+          onClick={() => navigate(isOriginal ? "/" : "/original")}
+        >
+          {isOriginal ? "back to now" : "the original"}
+        </button>
+      }
+    />
   );
 }

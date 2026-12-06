@@ -222,6 +222,7 @@ export default function Event({
               className="photo-modal-close"
               onClick={() => setActivePhoto(null)}
               aria-label={copy?.closePhoto || "Close photo"}
+              autoFocus
             >
               ×
             </button>
