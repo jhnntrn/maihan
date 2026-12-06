@@ -5,7 +5,13 @@ const EVENTS_API_URL = "/api/events";
 const LOVE_NOTES_API_URL = "/api/love-notes";
 const SETTINGS_API_URL = "/api/settings";
 
-export const DEFAULT_SETTINGS = { tabTitle: "There was a we", awayTitle: "" };
+export const DEFAULT_SETTINGS = {
+  tabTitle: "There was a we",
+  awayTitle: "",
+  // The together counter. While stopped, it stays frozen at clockStoppedAt.
+  clockStopped: true,
+  clockStoppedAt: "2026-09-01T17:45:00+07:00",
+};
 
 async function fetchJson(url) {
   const response = await fetch(url, { cache: "no-store" });

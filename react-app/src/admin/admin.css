@@ -1126,3 +1126,51 @@ textarea:focus-visible {
 .tab-preview .field-hint {
   margin-top: 8px;
 }
+
+/* ---- Together counter switch ---- */
+.clock-control {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffafc;
+}
+
+.clock-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.clock-status p {
+  margin: 0;
+  color: var(--ink, #2a2228);
+  font-weight: 600;
+}
+
+.clock-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #30a46c;
+  box-shadow: 0 0 0 4px rgba(48, 164, 108, 0.18);
+}
+
+.clock-control.is-stopped .clock-dot {
+  background: #a7949f;
+  box-shadow: 0 0 0 4px rgba(167, 148, 159, 0.2);
+}
+
+.clock-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.clock-when input {
+  width: auto;
+}

@@ -28,7 +28,7 @@ function blobTokenIsMissing() {
   return !process.env.BLOB_READ_WRITE_TOKEN;
 }
 
-// Only these keys are kept, each a short string.
+// Only these keys are kept: two short titles and the counter switch.
 function cleanSettings(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const out = {};
@@ -36,6 +36,17 @@ function cleanSettings(input) {
     if (input[key] == null) continue;
     if (typeof input[key] !== "string") return null;
     out[key] = input[key].trim().slice(0, MAX_TITLE_LENGTH);
+  }
+  if (input.clockStopped != null) {
+    if (typeof input.clockStopped !== "boolean") return null;
+    out.clockStopped = input.clockStopped;
+  }
+  if (input.clockStoppedAt != null) {
+    const when = new Date(input.clockStoppedAt);
+    if (typeof input.clockStoppedAt !== "string" || Number.isNaN(when.getTime())) {
+      return null;
+    }
+    out.clockStoppedAt = when.toISOString();
   }
   return out;
 }
@@ -81,7 +92,7 @@ export default async function handler(request, response) {
       if (!settings) {
         return response
           .status(400)
-          .json({ error: "Expected settings with text titles." });
+          .json({ error: "Expected text titles, a true/false clock switch and a valid date." });
       }
 
       const blob = await put(SETTINGS_PATH, JSON.stringify(settings, null, 2), {

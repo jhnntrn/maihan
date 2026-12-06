@@ -38,6 +38,9 @@ const COPY = {
   totalHours: "hours",
   totalMinutes: "minutes",
   totalSeconds: "seconds",
+  // Used while the clock is running (switch in admin, Site tab).
+  runningIntro: "We have been together for ",
+  runningTotalsHeading: "That's",
   timelineHeading: "Our story <3",
   onThisDayHeading: "On this day",
   thisMonthHeading: "This month in our memories",
@@ -662,10 +665,21 @@ function TimelinePage({ themeLink = null }) {
   }, []);
 
   const locale = "en-US";
-  const t = COPY;
+  // Past tense while the clock is stopped, present while it runs.
+  const t = useMemo(
+    () =>
+      settings.clockStopped
+        ? COPY
+        : { ...COPY, sentenceIntro: COPY.runningIntro, totalsHeading: COPY.runningTotalsHeading },
+    [settings.clockStopped],
+  );
   const mobileLightMotion = isMobile && !prefersReducedMotion;
 
-  const clockNow = useMemo(() => clampToStop(now), [now]);
+  const stopDate = useMemo(
+    () => (settings.clockStopped ? new Date(settings.clockStoppedAt) : null),
+    [settings.clockStopped, settings.clockStoppedAt],
+  );
+  const clockNow = useMemo(() => clampToStop(now, stopDate), [now, stopDate]);
 
   // Days spent on a break do not count toward time together.
   const breakMs = useMemo(

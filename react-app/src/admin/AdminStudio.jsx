@@ -825,6 +825,85 @@ function NotesPane({ notes, setNotes }) {
   );
 }
 
+const STOPPED_FORMAT = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "long",
+  timeStyle: "short",
+});
+
+// ISO string <-> the value a datetime-local input wants, in local time.
+function toLocalInput(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
+function ClockControl({ settings, setSettings }) {
+  const stopped = settings.clockStopped;
+  const stoppedAt = new Date(settings.clockStoppedAt);
+  const validStop = !Number.isNaN(stoppedAt.getTime());
+
+  return (
+    <fieldset className={`field clock-control ${stopped ? "is-stopped" : "is-running"}`}>
+      <legend className="field-label">Together counter</legend>
+      <div className="clock-status">
+        <span className="clock-dot" aria-hidden="true" />
+        <p>
+          {stopped
+            ? `Stopped${validStop ? ` at ${STOPPED_FORMAT.format(stoppedAt)}` : ""}. The counter stays frozen there.`
+            : "Running. The counter keeps counting up every second."}
+        </p>
+      </div>
+      <div className="clock-actions">
+        {stopped ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setSettings({ ...settings, clockStopped: false })}
+          >
+            ▶ Start the clock again
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() =>
+              setSettings({
+                ...settings,
+                clockStopped: true,
+                clockStoppedAt: new Date().toISOString(),
+              })
+            }
+          >
+            ■ Stop the clock now
+          </button>
+        )}
+      </div>
+      {stopped ? (
+        <label className="clock-when">
+          <span>Stopped at</span>
+          <input
+            type="datetime-local"
+            value={toLocalInput(settings.clockStoppedAt)}
+            onChange={(e) => {
+              const when = new Date(e.target.value);
+              if (!Number.isNaN(when.getTime())) {
+                setSettings({ ...settings, clockStoppedAt: when.toISOString() });
+              }
+            }}
+          />
+        </label>
+      ) : null}
+      <p className="field-hint">
+        Takes effect when you press Save. Time while the clock was stopped counts again once
+        it runs, unless you add a break for those days.
+      </p>
+    </fieldset>
+  );
+}
+
 function SitePane({ settings, setSettings }) {
   const set = (key) => (e) => setSettings({ ...settings, [key]: e.target.value });
   const sampleDays = "642";
@@ -833,6 +912,8 @@ function SitePane({ settings, setSettings }) {
 
   return (
     <section className="site-pane" aria-label="Site settings">
+      <ClockControl settings={settings} setSettings={setSettings} />
+
       <label className="field">
         <span className="field-label">Browser tab title</span>
         <input
@@ -1005,6 +1086,8 @@ export default function AdminStudio() {
       const settings = {
         tabTitle: (draftSettings.tabTitle || "").trim() || DEFAULT_SETTINGS.tabTitle,
         awayTitle: (draftSettings.awayTitle || "").trim(),
+        clockStopped: draftSettings.clockStopped ?? DEFAULT_SETTINGS.clockStopped,
+        clockStoppedAt: draftSettings.clockStoppedAt || DEFAULT_SETTINGS.clockStoppedAt,
       };
       await saveSettings(settings, adminSecret);
       const next = {
