@@ -7,9 +7,16 @@ import {
   useInView,
   useMotionValue,
 } from "motion/react";
+import {
+  formatEventDate,
+  formatPeriodLength,
+  isBreak,
+  isPeriod,
+} from "./eventModel";
 
 const STRIP_COPIES = 3;
 const PHOTO_SPEED_PX_PER_SECOND = 20;
+const NUDGE_RESUME_DELAY_MS = 4000;
 
 export default function Event({
   event,
@@ -143,11 +150,11 @@ export default function Event({
           times: [0, 1],
         },
       });
-    } else {
+    } else if (!inView) {
+      // A pause stops the glide where it is (see pauseGlide/nudgeStrip), so
+      // only leaving the viewport resets it.
       glideControls.stop();
-      if (!inView) {
-        glideControls.set({ x: startX });
-      }
+      glideControls.set({ x: startX });
     }
   }, [
     basePhotos.length,
@@ -181,6 +188,35 @@ export default function Event({
   }, [inView, activePhoto]);
 
   const openPhoto = (src) => setActivePhoto(src);
+
+  // Buttons give a way through the strip that needs no drag or hover.
+  const nudgeStrip = (step) => {
+    const strip = photosStripRef.current;
+    const first = strip?.querySelector(".event-photo-button");
+    if (!strip || !first || !loopDistance) return;
+    const gap = parseFloat(getComputedStyle(strip).columnGap) || 14;
+    const distance = first.getBoundingClientRect().width + gap;
+    const span = loopDistance;
+    const wrap = (val) => ((((val + span) % span) + span) % span) - span;
+    const target = wrap(x.get() - step * distance);
+
+    setIsPaused(true);
+    glideControls.stop();
+    if (reduceMotion) {
+      glideControls.set({ x: target });
+      x.set(target);
+    } else {
+      glideControls.start({
+        x: target,
+        transition: { duration: 0.35, ease: "easeOut" },
+      });
+    }
+    hasLoopStarted.current = true;
+    resumeGlide(reduceMotion ? 0 : NUDGE_RESUME_DELAY_MS);
+  };
+
+  const period = isPeriod(event);
+  const breakPeriod = isBreak(event);
 
   useEffect(() => {
     if (!activePhoto) return undefined;
@@ -238,7 +274,7 @@ export default function Event({
       <motion.article
         className={`timeline-card vertical side-${event.side} card-${
           event.cardType || "month-1"
-        }`}
+        } ${period ? "is-period" : ""} ${breakPeriod ? "is-break" : ""}`}
         data-event-id={event.time}
         data-event-index={idx}
         data-progress-key={event.progressKey}
@@ -276,17 +312,40 @@ export default function Event({
         <div className="timeline-line" aria-hidden="true" />
         <div className="timeline-meta">
           <p className="event-date">
-            {new Date(event.time).toLocaleString(locale, {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+            {formatEventDate(event, locale)}
+            {period ? (
+              <span className="event-length">
+                {" · "}
+                {formatPeriodLength(event)}
+              </span>
+            ) : null}
           </p>
+          {breakPeriod ? (
+            <p className="event-break-label">We took a break</p>
+          ) : null}
           <h3 className="event-name">{event.name}</h3>
         </div>
         <p className="event-desc">{event.description}</p>
         {basePhotos.length ? (
           <div className="event-photos-clip">
+            <div className="event-photos-nav">
+              <button
+                type="button"
+                className="event-photos-step"
+                onClick={() => nudgeStrip(-1)}
+                aria-label={`Previous ${event.name} photo`}
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                className="event-photos-step"
+                onClick={() => nudgeStrip(1)}
+                aria-label={`Next ${event.name} photo`}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
             <motion.div
               className="event-photos"
               ref={photosStripRef}

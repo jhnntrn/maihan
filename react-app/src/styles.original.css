@@ -2547,3 +2547,280 @@ button.button-danger {
   white-space: nowrap;
   border: 0;
 }
+
+/* ---- Shared pieces for timeline features (kept in sync across themes) ---- */
+
+.total-digit.total-separator {
+  min-width: 0.32em;
+}
+
+.event-length {
+  white-space: nowrap;
+}
+
+.event-break-label {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: var(--doc-font, inherit);
+  color: var(--break-ink);
+  text-shadow: none;
+}
+
+.timeline-card.vertical.is-break {
+  --card-bg: var(--break-bg);
+  --card-border: var(--break-border);
+  --card-glow: none;
+  --card-mark: transparent;
+  border-style: dashed;
+  filter: saturate(0.55);
+}
+
+.timeline-card.is-break .event-name {
+  color: var(--break-ink);
+}
+
+.timeline-card.is-break .timeline-dot {
+  background: transparent;
+  border: 2px solid var(--break-ink);
+  box-shadow: none;
+}
+
+.timeline-card.is-break .timeline-line {
+  background: repeating-linear-gradient(
+    180deg,
+    var(--break-border) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+.event-photos-clip {
+  position: relative;
+}
+
+.event-photos-nav {
+  position: absolute;
+  inset: 50% 6px auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.event-photos-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent-ink, var(--accent));
+  font-family: var(--doc-font, inherit);
+  font-size: 24px;
+  line-height: 1;
+  text-shadow: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.event-photos-step span {
+  margin-top: -3px;
+}
+
+.event-photos-clip:hover .event-photos-step,
+.event-photos-step:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .event-photos-step {
+    opacity: 0.92;
+  }
+}
+
+.memory-bell svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-photos-step {
+    transition: none;
+  }
+}
+
+/* ---- Main-page refinements (UI UX Pro Max + Impeccable audit) ---- */
+
+:root {
+  --doc-font: "SFU Century Schoolbook", "Century Schoolbook", Century, serif;
+  /* Bright pink stays for accents; text on light panels uses a deeper pink
+     so it clears 4.5:1 (the bright one measured about 2.5:1). */
+  --accent-ink: #b0145a;
+  --text-glow: 0 1px 2px rgba(90, 20, 55, 0.35), 0 0 16px rgba(255, 170, 210, 0.45);
+  --control-height: 44px;
+  --break-bg: linear-gradient(135deg, rgba(246, 243, 246, 0.9), rgba(229, 225, 231, 0.82));
+  --break-border: rgba(140, 120, 135, 0.6);
+  --break-ink: #6a5463;
+}
+
+.event-name,
+.total-value,
+.timeline-month,
+.memory-mode-pull,
+.memory-mode-count,
+.memory-mode-info strong,
+.memory-preview-badge,
+.memory-mode-button {
+  color: var(--accent-ink);
+}
+
+.total-value,
+.event-name {
+  text-shadow: none;
+}
+
+/* Top controls: one aligned group plus the view switch on the right. */
+.top-controls {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-controls .memory-mode-button,
+.top-controls .memory-widget {
+  position: static;
+}
+
+.memory-mode-button {
+  height: var(--control-height);
+  padding: 0 14px;
+}
+
+.memory-bell {
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--accent-ink);
+}
+
+.memory-widget {
+  display: flex;
+}
+
+.memory-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+}
+
+.theme-link {
+  top: 16px;
+  right: 16px;
+  z-index: 11;
+  height: var(--control-height);
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--accent-ink);
+}
+
+.memory-mode-close,
+.photo-modal-close {
+  z-index: 30;
+  width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.memory-mode-count {
+  position: relative;
+  z-index: 20;
+}
+
+.timeline-card.side-right::after {
+  right: auto;
+  left: 14px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+
+.memory-mode button:focus-visible,
+.photo-modal-backdrop button:focus-visible {
+  outline-color: #fff;
+}
+
+@media (max-width: 680px) {
+  :root {
+    --control-height: 40px;
+  }
+
+  .top-controls {
+    top: 10px;
+    left: 10px;
+    gap: 6px;
+  }
+
+  .theme-link {
+    top: 10px;
+    right: 10px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .memory-popover {
+    width: min(300px, calc(100vw - 20px));
+  }
+
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  .timeline-list {
+    padding-left: 26px;
+  }
+
+  .timeline-card.vertical {
+    width: 100%;
+  }
+
+  .story-progress {
+    left: 6px;
+    padding: 11px 3px;
+  }
+
+  .memory-mode-placeholder {
+    width: 100%;
+    max-width: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit-digit.flip,
+  .total-digit.flip,
+  .note-text.typing,
+  .note-text.erasing,
+  .note-text.done {
+    animation: none;
+  }
+}

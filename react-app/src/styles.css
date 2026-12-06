@@ -2703,3 +2703,120 @@ select:focus-visible {
     width: min(30vw, 130px);
   }
 }
+
+:root {
+  --accent-ink: #000000;
+  --break-bg: linear-gradient(135deg, rgba(241, 239, 233, 0.86), rgba(222, 219, 210, 0.8));
+  --break-border: rgba(120, 112, 90, 0.6);
+  --break-ink: #5f573a;
+}
+
+/* ---- Shared pieces for timeline features (kept in sync across themes) ---- */
+
+.total-digit.total-separator {
+  min-width: 0.32em;
+}
+
+.event-length {
+  white-space: nowrap;
+}
+
+.event-break-label {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: var(--doc-font, inherit);
+  color: var(--break-ink);
+  text-shadow: none;
+}
+
+.timeline-card.vertical.is-break {
+  --card-bg: var(--break-bg);
+  --card-border: var(--break-border);
+  --card-glow: none;
+  --card-mark: transparent;
+  border-style: dashed;
+  filter: saturate(0.55);
+}
+
+.timeline-card.is-break .event-name {
+  color: var(--break-ink);
+}
+
+.timeline-card.is-break .timeline-dot {
+  background: transparent;
+  border: 2px solid var(--break-ink);
+  box-shadow: none;
+}
+
+.timeline-card.is-break .timeline-line {
+  background: repeating-linear-gradient(
+    180deg,
+    var(--break-border) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+.event-photos-clip {
+  position: relative;
+}
+
+.event-photos-nav {
+  position: absolute;
+  inset: 50% 6px auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.event-photos-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent-ink, var(--accent));
+  font-family: var(--doc-font, inherit);
+  font-size: 24px;
+  line-height: 1;
+  text-shadow: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.event-photos-step span {
+  margin-top: -3px;
+}
+
+.event-photos-clip:hover .event-photos-step,
+.event-photos-step:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .event-photos-step {
+    opacity: 0.92;
+  }
+}
+
+.memory-bell svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-photos-step {
+    transition: none;
+  }
+}

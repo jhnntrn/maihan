@@ -9,17 +9,17 @@ import {
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BASE_DATE, clampToStop, diffParts } from "../../shared/dateDiff";
-import eventsUrl from "../../shared/events.json?url";
-import EventAdmin from "./EventAdmin";
+import AdminStudio from "./admin/AdminStudio";
+import adminCss from "./admin/admin.css?raw";
 import currentCss from "./styles.css?raw";
 import originalCss from "./styles.original.css?raw";
 import defaultLoveNotes from "../../shared/loveNotes.json";
-import loveNotesUrl from "../../shared/loveNotes.json?url";
 import Event from "./Event";
+import { fetchEvents, fetchLoveNotes } from "./api";
+import { breakMsBetween } from "./eventModel";
 
 const MOBILE_QUERY = "(max-width: 768px)";
-const EVENTS_API_URL = "/api/events";
-const LOVE_NOTES_API_URL = "/api/love-notes";
+const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
 
 const COPY = {
   sentenceIntro: "We were together for ",
@@ -66,160 +66,8 @@ const CARD_VARIANTS = {
   },
 };
 
-async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(`Request failed with ${response.status}`);
-  }
-  return response.json();
-}
-
-async function fetchEvents() {
-  try {
-    const data = await fetchJson(EVENTS_API_URL);
-    return normalizeEvents(Array.isArray(data) ? data : []);
-  } catch {
-    const data = await fetchJson(eventsUrl);
-    return normalizeEvents(Array.isArray(data) ? data : []);
-  }
-}
-
-async function fetchLoveNotes() {
-  try {
-    const data = await fetchJson(LOVE_NOTES_API_URL);
-    return Array.isArray(data)
-      ? data.filter((note) => typeof note === "string")
-      : [];
-  } catch {
-    const data = await fetchJson(loveNotesUrl);
-    return Array.isArray(data)
-      ? data.filter((note) => typeof note === "string")
-      : [];
-  }
-}
-
-async function saveEvents(events, adminSecret) {
-  const response = await fetch(EVENTS_API_URL, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      "x-admin-secret": adminSecret,
-    },
-    body: JSON.stringify(events),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.error || `Save failed with ${response.status}`);
-  }
-
-  return response.json();
-}
-
-async function saveLoveNotes(notes, adminSecret) {
-  const response = await fetch(LOVE_NOTES_API_URL, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      "x-admin-secret": adminSecret,
-    },
-    body: JSON.stringify(notes),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.error || `Save failed with ${response.status}`);
-  }
-
-  return response.json();
-}
-
-async function uploadImageDataUrl(dataUrl, filename, adminSecret) {
-  if (!adminSecret) {
-    throw new Error("Editor secret is missing.");
-  }
-
-  const response = await fetch("/api/upload", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-admin-secret": adminSecret,
-    },
-    body: JSON.stringify({ dataUrl, filename }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.error || `Upload failed with ${response.status}`);
-  }
-
-  return response.json();
-}
-
-async function uploadDraftPictures(pictures, adminSecret) {
-  const uploadedPictures = [];
-  let uploadCount = 0;
-
-  for (const picture of pictures || []) {
-    if (!String(picture).startsWith("data:image/")) {
-      uploadedPictures.push(picture);
-      continue;
-    }
-
-    const blob = await uploadImageDataUrl(
-      picture,
-      `event-photo-${Date.now()}-${uploadCount + 1}.jpg`,
-      adminSecret,
-    );
-    uploadedPictures.push(blob.url);
-    uploadCount += 1;
-  }
-
-  return { pictures: uploadedPictures, uploadCount };
-}
-
-async function prepareEventsForBlob(events, adminSecret) {
-  let totalUploads = 0;
-  const preparedEvents = [];
-
-  for (const event of events) {
-    const result = await uploadDraftPictures(event.pictures, adminSecret);
-    totalUploads += result.uploadCount;
-    preparedEvents.push({ ...event, pictures: result.pictures });
-  }
-
-  return { events: preparedEvents, uploadCount: totalUploads };
-}
-
 function compareEventsByTime(a, b) {
   return Date.parse(a.time) - Date.parse(b.time);
-}
-
-function normalizeBlobPictureUrl(src) {
-  if (!src || typeof src !== "string") return src;
-  if (src.startsWith("/api/blob?")) return src;
-
-  try {
-    const url = new URL(src);
-    if (!url.hostname.endsWith(".private.blob.vercel-storage.com")) {
-      return src;
-    }
-    const pathname = url.pathname.replace(/^\/+/, "");
-    return pathname
-      ? `/api/blob?pathname=${encodeURIComponent(pathname)}`
-      : src;
-  } catch {
-    return src;
-  }
-}
-
-function normalizeEvents(events) {
-  return events.map((event) => ({
-    ...event,
-    pictures: Array.isArray(event.pictures)
-      ? event.pictures.map(normalizeBlobPictureUrl)
-      : [],
-  }));
 }
 
 function preloadImage(src) {
@@ -279,295 +127,6 @@ function scrollToProgressKey(key) {
     `[data-progress-key="${cssEscape(key)}"]`,
   );
   target?.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-function AdminPage() {
-  const [authed, setAuthed] = useState(
-    () => sessionStorage.getItem("adminAuthed") === "true",
-  );
-  const [adminSecret, setAdminSecret] = useState(
-    () => sessionStorage.getItem("adminSecret") || "",
-  );
-  const [password, setPassword] = useState("");
-  const [events, setEvents] = useState([]);
-  const [loveNotes, setLoveNotes] = useState(defaultLoveNotes);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(null);
-  const importInputRef = useRef(null);
-
-  const notify = (message, type = "info") => {
-    setToast({ id: Date.now(), message, type });
-  };
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timeout = window.setTimeout(() => setToast(null), 4200);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
-
-  const downloadJson = () => {
-    const blob = new Blob([JSON.stringify({ events, loveNotes }, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "memory-data.json";
-    document.body.append(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-    notify("Downloaded the current preview JSON.");
-  };
-
-  const loadEventsFromSource = async () => {
-    setLoading(true);
-
-    try {
-      const [eventData, noteData] = await Promise.all([
-        fetchEvents(),
-        fetchLoveNotes(),
-      ]);
-      setEvents(eventData);
-      setLoveNotes(noteData);
-      notify(
-        `Loaded ${eventData.length} event${
-          eventData.length === 1 ? "" : "s"
-        } and ${noteData.length} love note${noteData.length === 1 ? "" : "s"}.`,
-      );
-    } catch {
-      setEvents([]);
-      notify("Could not load events.", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!authed) return;
-    let cancelled = false;
-
-    async function loadEvents() {
-      setLoading(true);
-
-      try {
-        const [data, notes] = await Promise.all([
-          fetchEvents(),
-          fetchLoveNotes(),
-        ]);
-        if (!cancelled) {
-          setEvents(data);
-          setLoveNotes(notes);
-        }
-      } catch {
-        if (!cancelled) {
-          setEvents([]);
-          notify("Could not load events.", "error");
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadEvents();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [authed]);
-
-  // Auto-export disabled: manual download/import only
-
-  const handleImportFile = async (file) => {
-    if (!file) {
-      notify("No file selected.", "error");
-      return;
-    }
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const importedEvents = Array.isArray(parsed) ? parsed : parsed.events;
-      const importedNotes = Array.isArray(parsed?.loveNotes)
-        ? parsed.loveNotes
-        : null;
-
-      if (!Array.isArray(importedEvents)) {
-        throw new Error("File must contain an events array.");
-      }
-      const normalized = normalizeEvents(importedEvents);
-      setEvents(normalized);
-      if (importedNotes) {
-        setLoveNotes(importedNotes.filter((note) => typeof note === "string"));
-      }
-      notify(
-        `Imported ${normalized.length} event${
-          normalized.length === 1 ? "" : "s"
-        } into preview. Save preview to write it to Blob.`,
-      );
-    } catch (err) {
-      notify(err.message || "Import failed.", "error");
-    }
-  };
-
-  const handleSaveEvents = async (nextEvents) => {
-    await saveEvents(nextEvents, adminSecret);
-    setEvents(nextEvents);
-  };
-
-  const handleSavePreview = async () => {
-    setSaving(true);
-    try {
-      const result = await prepareEventsForBlob(events, adminSecret);
-      await handleSaveEvents(result.events);
-      await saveLoveNotes(loveNotes, adminSecret);
-      notify(
-        `Saved ${result.events.length} event${
-          result.events.length === 1 ? "" : "s"
-        } and ${loveNotes.length} love note${
-          loveNotes.length === 1 ? "" : "s"
-        } to Blob${
-          result.uploadCount
-            ? ` and uploaded ${result.uploadCount} image${
-                result.uploadCount === 1 ? "" : "s"
-              }`
-            : ""
-        }.`,
-      );
-    } catch (err) {
-      notify(err.message || "Save failed.", "error");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleLogin = (e) => {
-    e.preventDefault();
-    const secret = import.meta.env.VITE_ADMIN_PASSWORD || "mtriyeumaihan";
-    const apiSecret = import.meta.env.VITE_ADMIN_API_SECRET || password;
-    if (password === secret) {
-      sessionStorage.setItem("adminAuthed", "true");
-      sessionStorage.setItem("adminSecret", apiSecret);
-      setAdminSecret(apiSecret);
-      setAuthed(true);
-    } else {
-      notify("Wrong password.", "error");
-    }
-  };
-
-  if (!authed) {
-    return (
-      <main className="app">
-        <section className="note" aria-live="polite">
-          <h2>Event editor</h2>
-          <form className="admin-form" onSubmit={handleLogin}>
-            <label>
-              Password
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </label>
-            <button type="submit">Enter</button>
-          </form>
-        </section>
-        {toast ? <Toast toast={toast} onClose={() => setToast(null)} /> : null}
-      </main>
-    );
-  }
-
-  return (
-    <main className="app admin-app">
-      <header>
-        <h1>Event Studio</h1>
-        <p className="sub">Manage timeline events, love notes, and pictures.</p>
-        <a href="/" className="timeline-note">
-          ← Back to timeline
-        </a>
-      </header>
-      <section className="work-panel" aria-label="Event data tools">
-        <div>
-          <h3>Work panel</h3>
-          <p>
-            Import updates the browser preview first. Save preview writes the
-            current event list to Blob.
-          </p>
-        </div>
-        <div className="work-actions">
-          <button
-            type="button"
-            className="link-button button-download"
-            onClick={downloadJson}
-            disabled={loading || saving}
-          >
-            Download JSON
-          </button>
-          <button
-            type="button"
-            className="link-button button-import"
-            onClick={() => importInputRef.current?.click()}
-            disabled={loading || saving}
-          >
-            Import JSON
-          </button>
-          <button
-            type="button"
-            className="link-button button-save"
-            onClick={handleSavePreview}
-            disabled={loading || saving}
-          >
-            {saving ? "Saving..." : "Save all changes"}
-          </button>
-          <button
-            type="button"
-            className="link-button button-cancel"
-            onClick={loadEventsFromSource}
-            disabled={loading || saving}
-          >
-            Reload from Blob
-          </button>
-        </div>
-        <input
-          ref={importInputRef}
-          type="file"
-          accept="application/json"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleImportFile(file);
-            e.target.value = "";
-          }}
-        />
-      </section>
-      <EventAdmin
-        events={events}
-        setEvents={setEvents}
-        loveNotes={loveNotes}
-        setLoveNotes={setLoveNotes}
-        notify={notify}
-      />
-      {toast ? <Toast toast={toast} onClose={() => setToast(null)} /> : null}
-    </main>
-  );
-}
-
-function Toast({ toast, onClose }) {
-  return (
-    <div
-      className={`toast toast-${toast.type}`}
-      role="status"
-      aria-live="polite"
-    >
-      <span>{toast.message}</span>
-      <button type="button" onClick={onClose} aria-label="Dismiss notification">
-        ×
-      </button>
-    </div>
-  );
 }
 
 const ClockSentence = memo(function ClockSentence({
@@ -665,8 +224,8 @@ const Totals = memo(function Totals({ totals, prevTotalsRef, labels }) {
       {items.map((t) => {
         const prev = prevTotalsRef.current?.[t.key] ?? t.value;
         const padLen = Math.max(t.value.length, String(prev).length);
-        const currDigits = t.value.padStart(padLen, "0").split("");
-        const prevDigits = String(prev).padStart(padLen, "0").split("");
+        const currDigits = t.value.padStart(padLen, " ").split("");
+        const prevDigits = String(prev).padStart(padLen, " ").split("");
 
         return (
           <div className="total-item" key={t.key}>
@@ -675,8 +234,8 @@ const Totals = memo(function Totals({ totals, prevTotalsRef, labels }) {
                 <span
                   key={`${t.key}-${i}-${digit}`}
                   className={`total-digit ${
-                    prevDigits[i] !== digit ? "flip" : ""
-                  }`}
+                    digit === "," ? "total-separator" : ""
+                  } ${prevDigits[i] !== digit ? "flip" : ""}`}
                 >
                   {digit}
                 </span>
@@ -1103,7 +662,20 @@ function TimelinePage({ themeLink = null }) {
 
   const clockNow = useMemo(() => clampToStop(now), [now]);
 
-  const diff = useMemo(() => diffParts(BASE_DATE, clockNow), [clockNow]);
+  // Days spent on a break do not count toward time together.
+  const breakMs = useMemo(
+    () => breakMsBetween(events, BASE_DATE, clockNow),
+    [events, clockNow],
+  );
+  const togetherNow = useMemo(
+    () => new Date(clockNow.getTime() - breakMs),
+    [clockNow, breakMs],
+  );
+
+  const diff = useMemo(
+    () => diffParts(BASE_DATE, togetherNow),
+    [togetherNow],
+  );
 
   const visibleUnits = useMemo(() => {
     const labelFor = (key, value) => {
@@ -1162,19 +734,19 @@ function TimelinePage({ themeLink = null }) {
   }, [diff]);
 
   const totals = useMemo(() => {
-    const ms = Math.max(0, clockNow.getTime() - BASE_DATE.getTime());
+    const ms = Math.max(0, togetherNow.getTime() - BASE_DATE.getTime());
     const totalSeconds = Math.floor(ms / 1000);
     const totalMinutes = Math.floor(ms / (1000 * 60));
     const totalHours = Math.floor(ms / (1000 * 60 * 60));
     const totalDays = Math.floor(ms / (1000 * 60 * 60 * 24));
 
     return {
-      days: String(totalDays),
-      hours: String(totalHours),
-      minutes: String(totalMinutes),
-      seconds: String(totalSeconds),
+      days: NUMBER_FORMAT.format(totalDays),
+      hours: NUMBER_FORMAT.format(totalHours),
+      minutes: NUMBER_FORMAT.format(totalMinutes),
+      seconds: NUMBER_FORMAT.format(totalSeconds),
     };
-  }, [clockNow]);
+  }, [togetherNow]);
 
   useEffect(() => {
     prevTotalsRef.current = totals;
@@ -1461,11 +1033,10 @@ function TimelinePage({ themeLink = null }) {
     }
 
     let cancelled = false;
+    // Only wait for what the first screen shows: the background and the
+    // intro pile. The rest of the photos load lazily as they scroll in.
     const sources = Array.from(
-      new Set([
-        "/images/background.jpg",
-        ...photoWallItems.map((photo) => photo.src),
-      ]),
+      new Set(["/images/background.jpg", ...introPhotos.map((p) => p.src)]),
     );
 
     setLoaderImagesLoaded(false);
@@ -1476,7 +1047,7 @@ function TimelinePage({ themeLink = null }) {
     return () => {
       cancelled = true;
     };
-  }, [loadingEvents, photoWallItems, prefersReducedMotion]);
+  }, [loadingEvents, introPhotos, prefersReducedMotion]);
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -1572,7 +1143,10 @@ function TimelinePage({ themeLink = null }) {
               aria-expanded={memoryOpen}
               aria-controls="memory-popover"
             >
-              <span aria-hidden="true">🔔</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+                <path d="M10.3 20a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
               <span className="memory-count" aria-hidden="true">
                 {memoryMatches.length}
               </span>
@@ -1738,10 +1312,23 @@ function TimelinePage({ themeLink = null }) {
   );
 }
 
+const NOW_PATH = "/now";
+
+function themeFor(path) {
+  if (path.startsWith("/admin")) return adminCss;
+  if (path.startsWith(NOW_PATH)) return currentCss;
+  return originalCss;
+}
+
 export default function App() {
-  const [path, setPath] = useState(() =>
-    typeof window !== "undefined" ? window.location.pathname : "/",
-  );
+  const [path, setPath] = useState(() => {
+    if (typeof window === "undefined") return "/";
+    // Old links to /original now land on the main page, which is the original.
+    if (window.location.pathname.startsWith("/original")) {
+      window.history.replaceState({}, "", "/");
+    }
+    return window.location.pathname;
+  });
 
   useEffect(() => {
     const handlePop = () => setPath(window.location.pathname);
@@ -1749,10 +1336,10 @@ export default function App() {
     return () => window.removeEventListener("popstate", handlePop);
   }, []);
 
-  const isOriginal = path.startsWith("/original");
+  const isNow = path.startsWith(NOW_PATH);
 
-  // Only one stylesheet is ever mounted, so the two themes never cascade
-  // into each other.
+  // Only one stylesheet is ever mounted, so the themes never cascade into
+  // each other.
   useLayoutEffect(() => {
     let node = document.getElementById("theme-sheet");
     if (!node) {
@@ -1760,8 +1347,8 @@ export default function App() {
       node.id = "theme-sheet";
       document.head.appendChild(node);
     }
-    node.textContent = isOriginal ? originalCss : currentCss;
-  }, [isOriginal]);
+    node.textContent = themeFor(path);
+  }, [path]);
 
   const navigate = (to) => {
     window.history.pushState({}, "", to);
@@ -1769,7 +1356,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
-  if (path.startsWith("/admin")) return <AdminPage />;
+  if (path.startsWith("/admin")) return <AdminStudio />;
 
   // The theme link lives inside the page so overlays (memory mode, photo
   // viewer) stack above it instead of hiding their own close buttons.
@@ -1779,9 +1366,9 @@ export default function App() {
         <button
           type="button"
           className="theme-link"
-          onClick={() => navigate(isOriginal ? "/" : "/original")}
+          onClick={() => navigate(isNow ? "/" : NOW_PATH)}
         >
-          {isOriginal ? "back to now" : "the original"}
+          {isNow ? "the original" : "another look"}
         </button>
       }
     />
