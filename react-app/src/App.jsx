@@ -16,6 +16,7 @@ import originalCss from "./styles.original.css?raw";
 import defaultLoveNotes from "../../shared/loveNotes.json";
 import Event from "./Event";
 import { DEFAULT_SETTINGS, fetchEvents, fetchLoveNotes, fetchSettings, fillTitle } from "./api";
+import { PhotoViewer, PhotoWall } from "./PhotoWall";
 import BreakChapter from "./BreakChapter";
 import { breakMsBetween, isBreak } from "./eventModel";
 
@@ -1263,7 +1264,7 @@ function TimelinePage({ themeLink = null }) {
                   event={item.data}
                   locale={locale}
                   onOpenPhoto={(src) =>
-                    setActiveWallPhoto({ src, eventName: item.data.name })
+                    setActiveWallPhoto({ src, eventName: item.data.name, eventTime: item.data.time })
                   }
                 />
               );
@@ -1296,26 +1297,11 @@ function TimelinePage({ themeLink = null }) {
       </section>
 
       {photoWallItems.length ? (
-        <section className="photo-wall" aria-label="Photo wall">
-          <div className="photo-wall-header">
-            <h2>Photo wall</h2>
-            <p>A little corner for the moments we keep coming back to.</p>
-          </div>
-          <div className="photo-wall-grid">
-            {photoWallItems.map((photo, index) => (
-              <button
-                key={photo.id}
-                type="button"
-                className={`photo-wall-item photo-wall-item-${(index % 7) + 1}`}
-                onClick={() => setActiveWallPhoto(photo)}
-                aria-label={`${photo.eventName} photo ${photo.photoIndex + 1}`}
-              >
-                <img src={photo.src} alt="" loading="lazy" />
-                <span>{photo.eventName}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        <PhotoWall
+          photos={photoWallItems}
+          notes={loveNotes}
+          onOpen={(photo) => setActiveWallPhoto(photo)}
+        />
       ) : null}
 
       <AnimatePresence>
@@ -1329,7 +1315,7 @@ function TimelinePage({ themeLink = null }) {
         ) : null}
         {activeWallPhoto ? (
           <motion.div
-            className="photo-modal-backdrop"
+            className="photo-modal-backdrop viewer-backdrop"
             role="dialog"
             aria-modal="true"
             aria-label={`${activeWallPhoto.eventName} photo`}
@@ -1339,25 +1325,17 @@ function TimelinePage({ themeLink = null }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
           >
-            <motion.div
-              className="photo-modal"
-              onClick={(event) => event.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-            >
-              <button
-                type="button"
-                className="photo-modal-close"
-                onClick={() => setActiveWallPhoto(null)}
-                aria-label={t.closePhoto}
-                autoFocus
-              >
-                ×
-              </button>
-              <img src={activeWallPhoto.src} alt={activeWallPhoto.eventName} />
-            </motion.div>
+            <PhotoViewer
+              key={activeWallPhoto.src}
+              photo={activeWallPhoto}
+              photos={photoWallItems}
+              closeLabel={t.closePhoto}
+              onClose={() => setActiveWallPhoto(null)}
+              onOpenMoment={(time) => {
+                setActiveWallPhoto(null);
+                window.setTimeout(() => scrollToEventTime(time), 60);
+              }}
+            />
           </motion.div>
         ) : null}
       </AnimatePresence>
