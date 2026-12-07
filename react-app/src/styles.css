@@ -3979,3 +3979,190 @@ select:focus-visible {
     transition: none;
   }
 }
+
+/* ---- Memory mode: actions + info rows, tappable pile/photo, phone layout ---- */
+
+.memory-mode-stage {
+  grid-template-areas:
+    "pile focus actions"
+    "pile focus info";
+  grid-template-rows: 1fr 1fr;
+}
+
+.memory-mode-actions {
+  grid-area: actions;
+  align-self: end;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.memory-mode-actions .memory-mode-pull {
+  flex: 1;
+  min-height: 48px;
+}
+
+.memory-mode-back {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.memory-mode-back:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.memory-mode-stage > .memory-mode-info {
+  grid-area: info;
+  align-self: start;
+}
+
+.memory-mode-open {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #b0145a);
+  font: 600 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+button.memory-mode-deck {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button.memory-mode-deck:disabled {
+  cursor: default;
+}
+
+button.memory-mode-current {
+  cursor: pointer;
+}
+
+button.memory-mode-placeholder {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  background: none;
+  font: inherit;
+  font-size: clamp(24px, 4vw, 38px);
+  cursor: pointer;
+}
+
+.memory-mode-placeholder small {
+  color: rgba(255, 255, 255, 0.6);
+  font: 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.memory-mode-focus {
+  touch-action: pan-y;
+}
+
+@media (max-width: 680px) {
+  .memory-mode {
+    place-items: stretch;
+    padding: 70px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .memory-mode-stage {
+    grid-template-columns: 78px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "focus focus"
+      "info info"
+      "pile actions";
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .memory-mode-focus {
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .memory-mode-current {
+    width: auto;
+    max-width: 100%;
+    max-height: 100%;
+    border-width: 6px;
+    border-bottom-width: 26px;
+  }
+
+  .memory-mode-current img {
+    max-height: calc(100dvh - 330px);
+  }
+
+  .memory-mode-placeholder,
+  button.memory-mode-placeholder {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+    font-size: 26px;
+  }
+
+  .memory-mode-pile {
+    gap: 0;
+    justify-items: start;
+  }
+
+  .memory-mode-deck,
+  button.memory-mode-deck {
+    width: 62px;
+    margin-left: 6px;
+  }
+
+  .memory-mode-deck img {
+    border-width: 3px;
+    border-bottom-width: 9px;
+    border-radius: 5px;
+  }
+
+  .memory-mode-count {
+    display: none;
+  }
+
+  .memory-mode-actions {
+    align-self: center;
+  }
+
+  .memory-mode-stage > .memory-mode-info {
+    align-self: stretch;
+    padding: 10px 12px;
+  }
+
+  .memory-mode-info strong {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 680px) {
+  .memory-mode-pile {
+    overflow: visible;
+    align-self: center;
+    padding: 6px 0;
+  }
+  .memory-mode-current {
+    max-width: calc(100vw - 48px);
+  }
+  .memory-mode-current img {
+    max-width: calc(100vw - 48px);
+  }
+}

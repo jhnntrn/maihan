@@ -218,7 +218,7 @@ export function PhotoViewer({ photo, photos, onClose, onOpenMoment, closeLabel }
             ))}
           </div>
         ) : null}
-        {current.eventTime ? (
+        {current.eventTime && onOpenMoment ? (
           <button type="button" className="viewer-go" onClick={() => onOpenMoment(current.eventTime)}>
             Open this moment →
           </button>

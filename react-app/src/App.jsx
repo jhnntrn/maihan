@@ -399,39 +399,64 @@ function shuffleWithSeed(items, seed) {
     .map(({ item }) => item);
 }
 
-function MemoryModeOverlay({ photos, labels, locale, onClose }) {
+function MemoryModeOverlay({ photos, labels, locale, onClose, onOpenMoment }) {
   const [deck, setDeck] = useState(() =>
     shuffleWithSeed(photos, createRandomSeed()),
   );
-  const [current, setCurrent] = useState(null);
+  // Pulled photos, so "Back" can return to earlier ones.
+  const [history, setHistory] = useState([]);
+  const [position, setPosition] = useState(-1);
+  const touchX = useRef(null);
+  const current = position >= 0 ? history[position] : null;
 
   useEffect(() => {
     setDeck(shuffleWithSeed(photos, createRandomSeed()));
-    setCurrent(null);
+    setHistory([]);
+    setPosition(-1);
   }, [photos]);
+
+  const remainingCount = deck.length;
+  const canGoForward = position < history.length - 1 || remainingCount > 0;
+  const canGoBack = position > 0;
+
+  const pullNext = useCallback(() => {
+    if (position < history.length - 1) {
+      setPosition((p) => p + 1);
+      return;
+    }
+    if (!deck.length) return;
+    const [next, ...rest] = deck;
+    setHistory((h) => [
+      ...h,
+      { ...next, memoryRotate: Math.round((Math.random() * 8 - 4) * 10) / 10 },
+    ]);
+    setPosition(history.length);
+    setDeck(rest);
+  }, [deck, history.length, position]);
+
+  const goBack = useCallback(() => {
+    setPosition((p) => Math.max(0, p - 1));
+  }, []);
 
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        pullNext();
+      }
+      if (event.key === "ArrowLeft") goBack();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, pullNext, goBack]);
 
   if (!photos.length) return null;
 
-  const pullNext = () => {
-    if (!deck.length) return;
-    const [next, ...rest] = deck;
-    setCurrent({
-      ...next,
-      memoryRotate: Math.round((Math.random() * 16 - 8) * 10) / 10,
-    });
-    setDeck(rest);
-  };
-
-  const visibleStack = deck.slice(0, 8);
-  const remainingCount = deck.length;
+  const compactDeck =
+    typeof window !== "undefined" && window.matchMedia("(max-width: 680px)").matches;
+  const visibleStack = deck.slice(0, compactDeck ? 4 : 8);
+  const deckSpread = compactDeck ? 0.18 : 1;
   const messyDeck = [
     { x: -42, y: 28, rotate: -24, scale: 0.9 },
     { x: 26, y: -18, rotate: 17, scale: 0.98 },
@@ -471,9 +496,21 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
       </button>
       <section className="memory-mode-stage">
         <div className="memory-mode-pile">
-          <div className="memory-mode-deck" aria-hidden="true">
+          <button
+            type="button"
+            className="memory-mode-deck"
+            onClick={pullNext}
+            disabled={!remainingCount}
+            aria-label={`Pull a photo from the pile, ${remainingCount} left`}
+          >
             {visibleStack.map((photo, index) => {
-              const landing = messyDeck[index % messyDeck.length];
+              const base = messyDeck[index % messyDeck.length];
+              const landing = {
+                ...base,
+                x: base.x * deckSpread,
+                y: base.y * deckSpread,
+                rotate: base.rotate * (compactDeck ? 0.4 : 1),
+              };
               return (
                 <motion.img
                   key={`deck-${photo.id}`}
@@ -486,18 +523,33 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
                 />
               );
             })}
-          </div>
+          </button>
           <span className="memory-mode-count" aria-live="polite">
             {remainingCount} left
           </span>
         </div>
 
-        <div className="memory-mode-focus">
+        <div
+          className="memory-mode-focus"
+          onTouchStart={(e) => {
+            touchX.current = e.touches[0].clientX;
+          }}
+          onTouchEnd={(e) => {
+            if (touchX.current == null) return;
+            const dx = e.changedTouches[0].clientX - touchX.current;
+            touchX.current = null;
+            if (dx < -40) pullNext();
+            else if (dx > 40) goBack();
+          }}
+        >
           <AnimatePresence mode="wait">
             {current ? (
-              <motion.figure
+              <motion.button
+                type="button"
                 key={current.id}
                 className="memory-mode-current"
+                onClick={pullNext}
+                aria-label={canGoForward ? "Next memory" : current.eventName}
                 initial={{
                   opacity: 0,
                   y: -80,
@@ -516,59 +568,86 @@ function MemoryModeOverlay({ photos, labels, locale, onClose }) {
                 transition={{ duration: 0.34, ease: "easeOut" }}
               >
                 <img src={current.src} alt="" />
-              </motion.figure>
+              </motion.button>
             ) : (
-              <motion.div
+              <motion.button
+                type="button"
                 key="empty"
                 className="memory-mode-placeholder"
+                onClick={pullNext}
+                disabled={!remainingCount}
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
               >
-                {remainingCount
-                  ? "Pull a memory"
-                  : "You reached the end of the stack"}
-              </motion.div>
+                <span>
+                  {remainingCount ? "Pull a memory" : "You reached the end of the stack"}
+                </span>
+                {remainingCount ? (
+                  <small>Tap here, tap the pile, or swipe</small>
+                ) : null}
+              </motion.button>
             )}
           </AnimatePresence>
         </div>
 
-        <aside className="memory-mode-side">
+        <div className="memory-mode-actions">
+          <button
+            type="button"
+            className="memory-mode-back"
+            onClick={goBack}
+            disabled={!canGoBack}
+            aria-label="Previous memory"
+          >
+            ‹
+          </button>
           <button
             type="button"
             className="memory-mode-pull"
             onClick={pullNext}
-            disabled={!remainingCount}
+            disabled={!canGoForward}
           >
-            {remainingCount
-              ? `Pull next (${remainingCount})`
-              : "No more photos"}
+            {position < history.length - 1
+              ? "Next"
+              : remainingCount
+                ? `Pull next (${remainingCount})`
+                : "No more photos"}
           </button>
-          <AnimatePresence mode="wait">
-            {current ? (
-              <motion.div
-                key={current.id}
-                className="memory-mode-info"
-                initial={{ opacity: 0, x: 14 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 14 }}
-              >
-                <strong>{current.eventName}</strong>
-                {eventDate ? <span>{eventDate}</span> : null}
-              </motion.div>
-            ) : (
-              <motion.div
-                key="empty-info"
-                className="memory-mode-info is-empty"
-                initial={{ opacity: 0, x: 14 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 14 }}
-              >
-                Pull a photo to see its memory info.
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </aside>
+        </div>
+
+        <AnimatePresence mode="wait">
+          {current ? (
+            <motion.div
+              key={current.id}
+              className="memory-mode-info"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+            >
+              <strong>{current.eventName}</strong>
+              {eventDate ? <span>{eventDate}</span> : null}
+              {current.eventTime && onOpenMoment ? (
+                <button
+                  type="button"
+                  className="memory-mode-open"
+                  onClick={() => onOpenMoment(current.eventTime)}
+                >
+                  Open this moment →
+                </button>
+              ) : null}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="empty-info"
+              className="memory-mode-info is-empty"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+            >
+              Pull a photo to see its memory info.
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </motion.div>
   );
@@ -1264,7 +1343,7 @@ function TimelinePage({ themeLink = null }) {
                   event={item.data}
                   locale={locale}
                   onOpenPhoto={(src) =>
-                    setActiveWallPhoto({ src, eventName: item.data.name, eventTime: item.data.time })
+                    setActiveWallPhoto({ src, eventName: item.data.name, eventTime: item.data.time, fromStory: true })
                   }
                 />
               );
@@ -1290,6 +1369,13 @@ function TimelinePage({ themeLink = null }) {
                 locale={locale}
                 copy={t}
                 mobileLightMotion={mobileLightMotion}
+                onOpenPhoto={(src) =>
+                  setActiveWallPhoto({
+                    src,
+                    eventName: item.data.name,
+                    eventTime: item.data.time,
+                  })
+                }
               />
             );
           })}
@@ -1311,6 +1397,10 @@ function TimelinePage({ themeLink = null }) {
             labels={t}
             locale={locale}
             onClose={closeMemoryMode}
+            onOpenMoment={(time) => {
+              closeMemoryMode();
+              window.setTimeout(() => scrollToEventTime(time), 80);
+            }}
           />
         ) : null}
         {activeWallPhoto ? (
@@ -1331,10 +1421,14 @@ function TimelinePage({ themeLink = null }) {
               photos={photoWallItems}
               closeLabel={t.closePhoto}
               onClose={() => setActiveWallPhoto(null)}
-              onOpenMoment={(time) => {
-                setActiveWallPhoto(null);
-                window.setTimeout(() => scrollToEventTime(time), 60);
-              }}
+              onOpenMoment={
+                activeWallPhoto.fromStory
+                  ? null
+                  : (time) => {
+                      setActiveWallPhoto(null);
+                      window.setTimeout(() => scrollToEventTime(time), 60);
+                    }
+              }
             />
           </motion.div>
         ) : null}

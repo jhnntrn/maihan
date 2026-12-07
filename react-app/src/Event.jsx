@@ -28,6 +28,7 @@ export default function Event({
   locale,
   copy,
   mobileLightMotion = false,
+  onOpenPhoto,
 }) {
   const cardRef = useRef(null);
   const inView = useInView(cardRef, {
@@ -189,7 +190,9 @@ export default function Event({
     }
   }, [inView, activePhoto]);
 
-  const openPhoto = (src) => setActivePhoto(src);
+  // The timeline hands photos to the shared viewer (same as the corkboard);
+  // the old single-photo modal stays as a fallback.
+  const openPhoto = (src) => (onOpenPhoto ? onOpenPhoto(src) : setActivePhoto(src));
 
   // Buttons give a way through the strip that needs no drag or hover.
   const nudgeStrip = (step) => {
