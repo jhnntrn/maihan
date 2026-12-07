@@ -4166,3 +4166,20 @@ button.memory-mode-placeholder {
     max-width: calc(100vw - 48px);
   }
 }
+
+/* Viewer: keep it one screen wide even when a moment has many thumbnails,
+   so the photo stays centered. */
+.viewer {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.viewer-stage,
+.viewer-bar,
+.viewer-title,
+.viewer-strip {
+  min-width: 0;
+}
+
+.viewer-stage img {
+  max-width: 100%;
+}
