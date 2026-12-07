@@ -8,6 +8,8 @@ import {
   saveEvents,
   saveLoveNotes,
   DEFAULT_SETTINGS,
+  DEFAULT_WALLPAPER,
+  uploadImageDataUrl,
   fetchSettings,
   fillTitle,
   saveSettings,
@@ -904,7 +906,149 @@ function ClockControl({ settings, setSettings }) {
   );
 }
 
-function SitePane({ settings, setSettings }) {
+// Site background photo: upload one or pick a moment's photo, tap the preview to
+// choose what stays in view, and set how dark the overlay is.
+function WallpaperControl({ settings, setSettings, events, notify }) {
+  const fileRef = useRef(null);
+  const [picking, setPicking] = useState(false);
+  const src = settings.wallpaper || DEFAULT_WALLPAPER;
+  const focus = settings.wallpaperFocus || DEFAULT_SETTINGS.wallpaperFocus;
+  const dim = settings.wallpaperDim ?? DEFAULT_SETTINGS.wallpaperDim;
+  const [fx, fy] = focus.split(" ").map((v) => parseInt(v, 10));
+  const overlay = `linear-gradient(180deg, rgba(0,0,0,${dim * 0.009}), rgba(0,0,0,${dim * 0.011}))`;
+  const choices = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const event of events || []) {
+      for (const pic of event.pictures || []) {
+        if (typeof pic !== "string" || pic.startsWith("data:") || seen.has(pic)) continue;
+        seen.add(pic);
+        out.push({ src: pic, name: event.name });
+      }
+    }
+    return out;
+  }, [events]);
+
+  const update = (patch) => setSettings({ ...settings, ...patch });
+  const setFocusFrom = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - box.left) / box.width) * 100);
+    const y = Math.round(((e.clientY - box.top) / box.height) * 100);
+    update({ wallpaperFocus: `${Math.min(100, Math.max(0, x))}% ${Math.min(100, Math.max(0, y))}%` });
+  };
+  const previewStyle = {
+    backgroundImage: `${overlay}, url("${src}")`,
+    backgroundPosition: `0 0, ${focus}`,
+  };
+
+  return (
+    <fieldset className="field wallpaper-control">
+      <legend className="field-label">Site wallpaper</legend>
+      <div className="wallpaper-previews">
+        <button
+          type="button"
+          className="wallpaper-preview is-phone"
+          style={previewStyle}
+          onClick={setFocusFrom}
+          aria-label="Phone preview. Tap to choose what stays in view."
+        >
+          <span className="wallpaper-dot" style={{ left: `${fx}%`, top: `${fy}%` }} />
+          <span className="wallpaper-tag">Phone</span>
+        </button>
+        <button
+          type="button"
+          className="wallpaper-preview is-wide"
+          style={previewStyle}
+          onClick={setFocusFrom}
+          aria-label="Computer preview. Click to choose what stays in view."
+        >
+          <span className="wallpaper-dot" style={{ left: `${fx}%`, top: `${fy}%` }} />
+          <span className="wallpaper-tag">Computer</span>
+        </button>
+      </div>
+      <p className="field-hint">Tap a preview on the part of the photo that should stay in view.</p>
+
+      <div className="wallpaper-actions">
+        <button type="button" className="btn btn-primary" onClick={() => fileRef.current?.click()}>
+          Upload a photo
+        </button>
+        <button type="button" className="btn" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+          {picking ? "Hide moment photos" : "Pick from your moments"}
+        </button>
+        {settings.wallpaper ? (
+          <button
+            type="button"
+            className="btn btn-link"
+            onClick={() =>
+              update({ wallpaper: "", wallpaperFocus: DEFAULT_SETTINGS.wallpaperFocus })
+            }
+          >
+            Use the original photo
+          </button>
+        ) : null}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            const dataUrl = await fileToOptimizedPicture(file);
+            if (!dataUrl) {
+              notify("That file isn't a photo.", "error");
+              return;
+            }
+            update({ wallpaper: dataUrl, wallpaperFocus: "50% 50%" });
+          }}
+        />
+      </div>
+
+      {picking ? (
+        <div className="wallpaper-grid" role="list">
+          {choices.length ? (
+            choices.map((c) => (
+              <button
+                key={c.src}
+                type="button"
+                role="listitem"
+                className={`wallpaper-choice ${c.src === settings.wallpaper ? "is-on" : ""}`}
+                onClick={() => {
+                  update({ wallpaper: c.src, wallpaperFocus: "50% 50%" });
+                  setPicking(false);
+                }}
+                title={c.name}
+              >
+                <img src={c.src} alt={c.name || ""} loading="lazy" />
+              </button>
+            ))
+          ) : (
+            <p className="field-hint">No saved moment photos yet.</p>
+          )}
+        </div>
+      ) : null}
+
+      <label className="wallpaper-dim">
+        <span>Darkness</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value={dim}
+          onChange={(e) => update({ wallpaperDim: Number(e.target.value) })}
+        />
+        <span className="wallpaper-dim-value">{dim === 50 ? "Original" : `${dim}%`}</span>
+      </label>
+      <p className="field-hint">
+        Darker keeps the pink text easy to read on bright photos. Takes effect when you press Save.
+      </p>
+    </fieldset>
+  );
+}
+
+function SitePane({ settings, setSettings, events, notify }) {
   const set = (key) => (e) => setSettings({ ...settings, [key]: e.target.value });
   const sampleDays = "642";
   const shown = fillTitle(settings.tabTitle, { days: sampleDays }) || DEFAULT_SETTINGS.tabTitle;
@@ -913,6 +1057,12 @@ function SitePane({ settings, setSettings }) {
   return (
     <section className="site-pane" aria-label="Site settings">
       <ClockControl settings={settings} setSettings={setSettings} />
+      <WallpaperControl
+        settings={settings}
+        setSettings={setSettings}
+        events={events}
+        notify={notify}
+      />
 
       <label className="field">
         <span className="field-label">Browser tab title</span>
@@ -1088,7 +1238,18 @@ export default function AdminStudio() {
         awayTitle: (draftSettings.awayTitle || "").trim(),
         clockStopped: draftSettings.clockStopped ?? DEFAULT_SETTINGS.clockStopped,
         clockStoppedAt: draftSettings.clockStoppedAt || DEFAULT_SETTINGS.clockStoppedAt,
+        wallpaper: draftSettings.wallpaper || "",
+        wallpaperFocus: draftSettings.wallpaperFocus || DEFAULT_SETTINGS.wallpaperFocus,
+        wallpaperDim: draftSettings.wallpaperDim ?? DEFAULT_SETTINGS.wallpaperDim,
       };
+      if (settings.wallpaper.startsWith("data:image/")) {
+        const uploaded = await uploadImageDataUrl(
+          settings.wallpaper,
+          `wallpaper-${Date.now()}.jpg`,
+          adminSecret,
+        );
+        settings.wallpaper = uploaded.url;
+      }
       await saveSettings(settings, adminSecret);
       const next = {
         events: normalizeEvents(prepared.events),
@@ -1281,8 +1442,10 @@ export default function AdminStudio() {
           <NotesPane notes={draft.loveNotes} setNotes={setNotes} />
         ) : (
           <SitePane
-            settings={draft.settings || DEFAULT_SETTINGS}
+            settings={{ ...DEFAULT_SETTINGS, ...(draft.settings || {}) }}
             setSettings={setSiteSettings}
+            events={draft.events}
+            notify={notify}
           />
         )}
       </main>

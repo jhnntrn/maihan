@@ -28,7 +28,7 @@ function blobTokenIsMissing() {
   return !process.env.BLOB_READ_WRITE_TOKEN;
 }
 
-// Only these keys are kept: two short titles and the counter switch.
+// Only these keys are kept: two short titles, the counter switch and the wallpaper.
 function cleanSettings(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const out = {};
@@ -47,6 +47,31 @@ function cleanSettings(input) {
       return null;
     }
     out.clockStoppedAt = when.toISOString();
+  }
+  if (input.wallpaper != null) {
+    const src = input.wallpaper;
+    if (typeof src !== "string") return null;
+    const allowed =
+      src === "" ||
+      src.startsWith("/api/blob?pathname=events%2F") ||
+      src.startsWith("/api/blob?pathname=events/") ||
+      src.startsWith("/events/") ||
+      src.startsWith("/images/");
+    if (typeof src !== "string" || src.length > 400 || !allowed || /["'()\\\s]/.test(src)) {
+      return null;
+    }
+    out.wallpaper = src;
+  }
+  if (input.wallpaperFocus != null) {
+    if (typeof input.wallpaperFocus !== "string" || !/^\d{1,3}% \d{1,3}%$/.test(input.wallpaperFocus)) {
+      return null;
+    }
+    out.wallpaperFocus = input.wallpaperFocus;
+  }
+  if (input.wallpaperDim != null) {
+    const dim = Number(input.wallpaperDim);
+    if (!Number.isFinite(dim)) return null;
+    out.wallpaperDim = Math.min(100, Math.max(0, Math.round(dim)));
   }
   return out;
 }
@@ -92,7 +117,7 @@ export default async function handler(request, response) {
       if (!settings) {
         return response
           .status(400)
-          .json({ error: "Expected text titles, a true/false clock switch and a valid date." });
+          .json({ error: "Expected text titles, a true/false clock switch, a valid date and a site photo path." });
       }
 
       const blob = await put(SETTINGS_PATH, JSON.stringify(settings, null, 2), {

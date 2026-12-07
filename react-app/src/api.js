@@ -11,7 +11,24 @@ export const DEFAULT_SETTINGS = {
   // The together counter. While stopped, it stays frozen at clockStoppedAt.
   clockStopped: true,
   clockStoppedAt: "2026-09-01T17:45:00+07:00",
+  // Site background photo. Empty means the original /images/background.jpg.
+  wallpaper: "",
+  // Which part of the photo stays in view (CSS background-position).
+  wallpaperFocus: "75% 20%",
+  // How dark the overlay is, 0 to 100. 50 is the original look.
+  wallpaperDim: 50,
 };
+
+export const DEFAULT_WALLPAPER = "/images/background.jpg";
+
+// Sets the CSS variables the site background reads.
+export function applyWallpaper(settings) {
+  const root = document.documentElement;
+  const src = settings?.wallpaper || DEFAULT_WALLPAPER;
+  root.style.setProperty("--wallpaper", `url("${src.replace(/"/g, "%22")}")`);
+  root.style.setProperty("--wallpaper-pos", settings?.wallpaperFocus || DEFAULT_SETTINGS.wallpaperFocus);
+  root.style.setProperty("--wallpaper-dim", String(settings?.wallpaperDim ?? DEFAULT_SETTINGS.wallpaperDim));
+}
 
 async function fetchJson(url) {
   const response = await fetch(url, { cache: "no-store" });
@@ -113,7 +130,7 @@ export async function saveLoveNotes(notes, adminSecret) {
   return response.json();
 }
 
-async function uploadImageDataUrl(dataUrl, filename, adminSecret) {
+export async function uploadImageDataUrl(dataUrl, filename, adminSecret) {
   if (!adminSecret) {
     throw new Error("Editor secret is missing.");
   }

@@ -71,10 +71,10 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  background-image: url("/images/background.jpg");
+  background-image: var(--wallpaper, url("/images/background.jpg"));
   background-size: cover;
   background-repeat: no-repeat;
-  background-position: 75% 20%;
+  background-position: var(--wallpaper-pos, 75% 20%);
   transform: translateZ(0);
   will-change: transform;
   z-index: 0;
@@ -84,7 +84,7 @@ body::after {
   content: "";
   position: fixed;
   inset: 0;
-  background: linear-gradient(180deg, rgba(42, 38, 22, 0.5), rgba(28, 25, 15, 0.62));
+  background: linear-gradient(180deg, rgba(42, 38, 22, calc(var(--wallpaper-dim, 50) * 0.01)), rgba(28, 25, 15, calc(var(--wallpaper-dim, 50) * 0.0124)));
   pointer-events: none;
   z-index: 1;
 }

@@ -15,7 +15,15 @@ import currentCss from "./styles.css?raw";
 import originalCss from "./styles.original.css?raw";
 import defaultLoveNotes from "../../shared/loveNotes.json";
 import Event from "./Event";
-import { DEFAULT_SETTINGS, fetchEvents, fetchLoveNotes, fetchSettings, fillTitle } from "./api";
+import {
+  applyWallpaper,
+  DEFAULT_SETTINGS,
+  DEFAULT_WALLPAPER,
+  fetchEvents,
+  fetchLoveNotes,
+  fetchSettings,
+  fillTitle,
+} from "./api";
 import { PhotoViewer, PhotoWall } from "./PhotoWall";
 import BreakChapter from "./BreakChapter";
 import { breakMsBetween, isBreak } from "./eventModel";
@@ -707,6 +715,11 @@ function TimelinePage({ themeLink = null }) {
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
+  // The site background photo, its focus point and darkness come from settings.
+  useEffect(() => {
+    applyWallpaper(settings);
+  }, [settings]);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -1157,7 +1170,7 @@ function TimelinePage({ themeLink = null }) {
     // Only wait for what the first screen shows: the background and the
     // intro pile. The rest of the photos load lazily as they scroll in.
     const sources = Array.from(
-      new Set(["/images/background.jpg", ...introPhotos.map((p) => p.src)]),
+      new Set([settings.wallpaper || DEFAULT_WALLPAPER, ...introPhotos.map((p) => p.src)]),
     );
 
     setLoaderImagesLoaded(false);
@@ -1168,7 +1181,7 @@ function TimelinePage({ themeLink = null }) {
     return () => {
       cancelled = true;
     };
-  }, [loadingEvents, introPhotos, prefersReducedMotion]);
+  }, [loadingEvents, introPhotos, prefersReducedMotion, settings.wallpaper]);
 
   useEffect(() => {
     if (prefersReducedMotion) {

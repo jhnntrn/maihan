@@ -1174,3 +1174,124 @@ textarea:focus-visible {
 .clock-when input {
   width: auto;
 }
+
+/* ---- Site wallpaper ---- */
+.wallpaper-control {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line, #eadfe5);
+  border-radius: 14px;
+}
+
+.wallpaper-previews {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.wallpaper-preview {
+  position: relative;
+  padding: 0;
+  border: 3px solid #2a2228;
+  background-color: #2a2228;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  cursor: crosshair;
+  overflow: hidden;
+}
+
+.wallpaper-preview.is-phone {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 9 / 19;
+  border-radius: 16px;
+}
+
+.wallpaper-preview.is-wide {
+  flex: 1;
+  min-width: 0;
+  max-width: 360px;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+}
+
+.wallpaper-dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(255, 103, 161, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.wallpaper-tag {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+}
+
+.wallpaper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  grid-auto-rows: 72px;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.wallpaper-choice {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f3eef1;
+  cursor: pointer;
+}
+
+.wallpaper-choice img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wallpaper-choice.is-on,
+.wallpaper-choice:hover {
+  border-color: var(--accent, #ff67a1);
+}
+
+.wallpaper-dim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.wallpaper-dim input {
+  flex: 1;
+  accent-color: var(--accent, #ff67a1);
+}
+
+.wallpaper-dim-value {
+  min-width: 64px;
+  text-align: right;
+  color: var(--muted, #7a6a74);
+  font-variant-numeric: tabular-nums;
+}
