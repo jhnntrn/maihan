@@ -16,6 +16,17 @@ import {
 import { activityFor } from "./activities";
 import { moodFor, stickersFor } from "./moods";
 import { hasHolidayFx, playHolidayFx } from "./fx/holidayFx";
+import { PaperFlowers, TearDrops } from "./fx/PaperFx";
+
+// Moods that bring rain and tears, and the one that brings healing
+// (the card gets taped down at two corners and flowers bloom).
+const SAD_MOODS = new Set(["sad", "missing", "bittersweet", "conflict", "break"]);
+const MAKEUP_FLOWERS = [
+  { x: "97%", y: "-3%", s: 0.95 },
+  { x: "89%", y: "4%", s: 0.6 },
+  { x: "1%", y: "96%", s: 0.9 },
+  { x: "10%", y: "101%", s: 0.6 },
+];
 
 const STRIP_COPIES = 3;
 const PHOTO_SPEED_PX_PER_SECOND = 20;
@@ -97,7 +108,13 @@ export default function Event({
   // Holiday effect: plays every time this card scrolls into view. Leaving the
   // view re-arms it.
   const fxPlayedRef = useRef(false);
-  const fxActivityId = activityFor(event)?.id;
+  const fxMoodId = moodFor(event)?.id;
+  const isSadDay = SAD_MOODS.has(fxMoodId);
+  const isMakeup = fxMoodId === "makeup";
+  const typeFx = activityFor(event)?.id;
+  // A holiday type keeps its own effect (scaled down by a sad mood); a plain
+  // sad day gets rain, and making up gets flowers.
+  const fxActivityId = hasHolidayFx(typeFx) ? typeFx : isSadDay ? "rain" : isMakeup ? "bloom" : null;
   const fxEnergy = moodFor(event)?.energy;
   const inViewRef = useRef(inView);
   useEffect(() => {
@@ -387,6 +404,13 @@ export default function Event({
         ) : (
           <span className="paste-tape" aria-hidden="true" />
         )}
+        {isMakeup && !reduceMotion ? (
+          <span className={`makeup-mend ${inView ? "is-mending" : ""}`} aria-hidden="true">
+            <span className="mend-tape" style={{ left: "4%", top: "6%", "--mr": "-38deg", "--md": "0.3s" }} />
+            <span className="mend-tape" style={{ left: "96%", top: "94%", "--mr": "-38deg", "--md": "0.55s" }} />
+            <PaperFlowers active={inView} spots={MAKEUP_FLOWERS} />
+          </span>
+        ) : null}
         <div className="timeline-dot" aria-hidden="true" />
         <div className="timeline-line" aria-hidden="true" />
         <div className="timeline-meta">
@@ -408,7 +432,10 @@ export default function Event({
           ) : null}
           <h3 className="event-name">{event.name}</h3>
         </div>
-        <p className="event-desc">{event.description}</p>
+        <p className="event-desc">
+          {event.description}
+          {isSadDay && !reduceMotion ? <TearDrops active={inView} count={3} /> : null}
+        </p>
         {basePhotos.length ? (
           <div className="event-photos-clip">
             <div className="event-photos-nav">
