@@ -399,8 +399,14 @@ html main.app {
 html.snap-story { scroll-snap-type: y mandatory; }
 html.snap-story .paper-clock,
 html.snap-story .timeline > h2,
-html.snap-story .break-chapter,
 html.snap-story .photo-wall { scroll-snap-align: start; }
+/* The break chapter is taller than a screen: stop with its torn page in the
+   middle, so it rips and mends in view, then go on to the next card. */
+html.snap-story .break-page-wrap {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+html.snap-story .break-marker-end { scroll-snap-align: center; }
 html.snap-story .timeline > h2 { scroll-margin-top: 40px; }
 html.snap-story .timeline-card {
   scroll-snap-align: center;

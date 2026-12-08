@@ -39,7 +39,11 @@ export default function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
   const reduceMotion = useReducedMotion();
   const pageRef = useRef(null);
   const endRef = useRef(null);
-  const pageInView = useInView(pageRef, { amount: 0.55 });
+  // Rips only once the page is in the middle of the screen (where it locks).
+  const pageInView = useInView(pageRef, { margin: "-35% 0px -35% 0px" });
+  const pageVisible = useInView(pageRef, { amount: 0.2 });
+  const pageVisibleRef = useRef(false);
+  pageVisibleRef.current = pageVisible;
   const endInView = useInView(endRef, { amount: 1, margin: "0px 0px -18% 0px" });
   const [phase, setPhase] = useState("whole"); // whole | crying | torn | mended
   const pageInViewRef = useRef(false);
@@ -76,11 +80,13 @@ export default function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
     endInViewRef.current = endInView;
     if (reduceMotion || !endInView) return;
     if (phaseRef.current === "torn") mend(450);
-    else if (phaseRef.current === "whole") {
+    else if (phaseRef.current === "whole" && !pageVisibleRef.current) {
       // scrolled straight here: a quick rip, then the mend
       go("torn");
       mend(900);
     }
+    // "whole" with the page still on screen: wait until the page reaches the
+    // middle; it rips there and mends itself after.
     // "crying": the rip is coming and will mend itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endInView, reduceMotion]);
@@ -89,12 +95,11 @@ export default function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
 
   // Scrolled well away (neither part on screen): reset so it can replay.
   useEffect(() => {
-    if (pageInView || endInView) return;
+    if (pageVisible || endInView) return;
     timers.current.forEach(window.clearTimeout);
     timers.current = [];
     go("whole");
-     
-  }, [pageInView, endInView]);
+  }, [pageVisible, endInView]);
 
   const { start, end } = periodRange(event);
   const lastDay = new Date(start);

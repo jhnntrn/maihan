@@ -47,13 +47,17 @@ export default function Event({
     margin: "0px 0px -10% 0px",
     amount: 0.45,
   });
-  // Phones paste the card in as soon as its top edge comes on screen, so the
-  // animation plays where you can see it instead of after a blank gap.
-  const nearView = useInView(cardRef, {
-    margin: "0px 0px -6% 0px",
-    amount: 0.02,
-  });
+  // The card in the middle of the screen (where scrolling locks a card) is
+  // the one that pastes in and plays its effects, never one still on its way.
+  const focused = useInView(cardRef, { margin: "-40% 0px -40% 0px" });
   const [hasEntered, setHasEntered] = useState(false);
+  // On while this card is (or was last) the focused one; off once it leaves
+  // the screen, so it pastes in again next time.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (focused) setShown(true);
+    else if (!inView) setShown(false);
+  }, [focused, inView]);
 
   const photosStripRef = useRef(null);
   const [loopDistance, setLoopDistance] = useState(400);
@@ -108,8 +112,8 @@ export default function Event({
   }, [basePhotos.length]);
 
   useEffect(() => {
-    if (mobileLightMotion ? nearView : inView) setHasEntered(true);
-  }, [inView, nearView, mobileLightMotion]);
+    if (focused) setHasEntered(true);
+  }, [focused]);
 
   // Holiday effect: plays every time this card scrolls into view. Leaving the
   // view re-arms it.
@@ -129,13 +133,14 @@ export default function Event({
       fxPlayedRef.current = false;
       return undefined;
     }
+    if (!focused) return undefined;
     if (fxPlayedRef.current || reduceMotion || !hasHolidayFx(fxActivityId)) return undefined;
     const timer = window.setTimeout(() => {
       fxPlayedRef.current = true;
       playHolidayFx(fxActivityId, fxEnergy, () => inViewRef.current);
     }, 380);
     return () => window.clearTimeout(timer);
-  }, [inView, fxActivityId, fxEnergy, reduceMotion]);
+  }, [inView, focused, fxActivityId, fxEnergy, reduceMotion]);
 
   useEffect(
     () => () => {
@@ -340,7 +345,7 @@ export default function Event({
         animate={
           reduceMotion || mobileLightMotion
             ? undefined
-            : inView
+            : shown
             ? "visible"
             : "hidden"
         }
@@ -348,7 +353,7 @@ export default function Event({
           reduceMotion || mobileLightMotion
             ? undefined
             : {
-                delay: inView ? Math.min(idx * 0.08, 0.45) : 0,
+                delay: 0,
               }
         }
         style={
@@ -413,10 +418,10 @@ export default function Event({
           <span className="paste-tape" aria-hidden="true" />
         )}
         {isMakeup && !reduceMotion ? (
-          <span className={`makeup-mend ${inView ? "is-mending" : ""}`} aria-hidden="true">
+          <span className={`makeup-mend ${shown ? "is-mending" : ""}`} aria-hidden="true">
             <span className="mend-tape" style={{ left: "4%", top: "6%", "--mr": "-38deg", "--md": "0.3s" }} />
             <span className="mend-tape" style={{ left: "96%", top: "94%", "--mr": "-38deg", "--md": "0.55s" }} />
-            <PaperFlowers active={inView} spots={MAKEUP_FLOWERS} />
+            <PaperFlowers active={shown} spots={MAKEUP_FLOWERS} />
           </span>
         ) : null}
         <div className="timeline-dot" aria-hidden="true" />
@@ -442,7 +447,7 @@ export default function Event({
         </div>
         <p className="event-desc">
           {event.description}
-          {isSadDay && !reduceMotion ? <TearDrops active={inView} count={3} /> : null}
+          {isSadDay && !reduceMotion ? <TearDrops active={shown} count={3} /> : null}
         </p>
         {basePhotos.length ? (
           <div className="event-photos-clip">
