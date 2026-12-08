@@ -28,6 +28,15 @@ import { PhotoViewer, PhotoWall } from "./PhotoWall";
 import BreakChapter from "./BreakChapter";
 import useStampOnView from "./fx/useStampOnView";
 import { breakMsBetween, isBreak } from "./eventModel";
+import PaperClock from "./story/PaperClock";
+import "./story/paperClock.css";
+import LoveScrap from "./story/LoveScrap";
+import useStorySnap from "./story/useStorySnap";
+
+// Demo switch: ?hero=old shows the previous counter for comparison.
+const OLD_HERO =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("hero") === "old";
 
 const MOBILE_QUERY = "(max-width: 768px)";
 const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
@@ -696,6 +705,8 @@ function TimelinePage({ themeLink = null }) {
   const [loaderMinimumDone, setLoaderMinimumDone] = useState(false);
   const [loaderImagesLoaded, setLoaderImagesLoaded] = useState(false);
   const [introVisible, setIntroVisible] = useState(false);
+  // The opening photo pile has played (or was skipped), so the intro can start.
+  const [pileDone, setPileDone] = useState(false);
 
   const storyRef = useRef(null);
   const topControlsRef = useRef(null);
@@ -1001,9 +1012,36 @@ function TimelinePage({ themeLink = null }) {
       }
       items.push({ type: "event", data: evt, idx });
     });
-    return items;
-  }, [enrichedEvents]);
+    if (OLD_HERO || !loveNotes.length) return items;
+    // Tuck the love notes in between moments at random (fresh each visit):
+    // after every 2 to 4 moments, never before the first or after the last.
+    const rand = seededRandom(randomSeed + 7);
+    const notes = shuffleWithSeed(loveNotes, randomSeed + 11);
+    const withNotes = [];
+    let gap = 2 + Math.floor(rand() * 3);
+    let noteNo = 0;
+    const lastEventAt = items.map((it) => it.type).lastIndexOf("event");
+    items.forEach((item, idx) => {
+      withNotes.push(item);
+      if (item.type !== "event" || idx >= lastEventAt) return;
+      gap -= 1;
+      if (gap > 0 || noteNo >= notes.length) return;
+      const next = items[idx + 1];
+      if (next?.type === "break") return;
+      withNotes.push({
+        type: "note",
+        id: `note-${noteNo}`,
+        text: notes[noteNo],
+        tilt: Math.round((rand() * 6 - 3) * 10) / 10,
+        side: ["left", "center", "right"][Math.floor(rand() * 3)],
+      });
+      noteNo += 1;
+      gap = 2 + Math.floor(rand() * 3);
+    });
+    return withNotes;
+  }, [enrichedEvents, loveNotes, randomSeed]);
   useStampOnView(".timeline-month", [timelineItems]);
+  useStorySnap([timelineItems]);
 
   const storyProgressItems = useMemo(() => {
     const items = [];
@@ -1202,19 +1240,23 @@ function TimelinePage({ themeLink = null }) {
   }, [loaderImagesLoaded, loaderMinimumDone, prefersReducedMotion]);
 
   useEffect(() => {
-    if (
-      prefersReducedMotion ||
-      loadingExperienceVisible ||
-      !introPhotos.length
-    ) {
+    if (loadingExperienceVisible) {
       setIntroVisible(false);
+      return undefined;
+    }
+    if (prefersReducedMotion || !introPhotos.length) {
+      setIntroVisible(false);
+      if (!loadingEvents) setPileDone(true);
       return undefined;
     }
 
     setIntroVisible(true);
-    const timeout = window.setTimeout(() => setIntroVisible(false), 2800);
+    const timeout = window.setTimeout(() => {
+      setIntroVisible(false);
+      setPileDone(true);
+    }, 2800);
     return () => window.clearTimeout(timeout);
-  }, [introPhotos.length, loadingExperienceVisible, prefersReducedMotion]);
+  }, [introPhotos.length, loadingExperienceVisible, loadingEvents, prefersReducedMotion]);
 
   const reduceMotion = prefersReducedMotion;
 
@@ -1323,19 +1365,32 @@ function TimelinePage({ themeLink = null }) {
         ) : null}
       </div>
       {themeLink}
-      <header className="hero-spacer" aria-hidden="true" />
+      {OLD_HERO ? <header className="hero-spacer" aria-hidden="true" /> : null}
 
-      <ClockSentence
-        visibleUnits={visibleUnits}
-        prevDiffRef={prevDiffRef}
-        sentenceIntro={t.sentenceIntro}
-        conjunction={t.conjunction}
-      />
+      {OLD_HERO ? (
+        <>
+          <ClockSentence
+            visibleUnits={visibleUnits}
+            prevDiffRef={prevDiffRef}
+            sentenceIntro={t.sentenceIntro}
+            conjunction={t.conjunction}
+          />
 
-      <h2 className="totals-heading">{t.totalsHeading}</h2>
-      <Totals totals={totals} prevTotalsRef={prevTotalsRef} labels={t} />
+          <h2 className="totals-heading">{t.totalsHeading}</h2>
+          <Totals totals={totals} prevTotalsRef={prevTotalsRef} labels={t} />
+        </>
+      ) : (
+        <PaperClock
+          diff={diff}
+          totals={totals}
+          sentenceIntro={t.sentenceIntro}
+          totalsHeading={t.totalsHeading}
+          ready={pileDone}
+          reduceMotion={reduceMotion}
+        />
+      )}
 
-      {loveNotes.length ? (
+      {OLD_HERO && loveNotes.length ? (
         <section className="note" aria-label="Love note">
           <p
             key={noteIndex}
@@ -1367,6 +1422,17 @@ function TimelinePage({ themeLink = null }) {
                   onOpenPhoto={(src) =>
                     setActiveWallPhoto({ src, eventName: item.data.name, eventTime: item.data.time, fromStory: true })
                   }
+                />
+              );
+            }
+            if (item.type === "note") {
+              return (
+                <LoveScrap
+                  key={item.id}
+                  text={item.text}
+                  tilt={item.tilt}
+                  side={isMobile ? "center" : item.side}
+                  reduceMotion={reduceMotion}
                 />
               );
             }
