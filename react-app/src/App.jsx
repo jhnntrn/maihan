@@ -30,6 +30,7 @@ import useStampOnView from "./fx/useStampOnView";
 import { breakMsBetween, isBreak } from "./eventModel";
 import PaperClock from "./story/PaperClock";
 import "./story/paperClock.css";
+import LoveScrap from "./story/LoveScrap";
 
 // Demo switch: ?hero=old shows the previous counter for comparison.
 const OLD_HERO =
@@ -1010,8 +1011,34 @@ function TimelinePage({ themeLink = null }) {
       }
       items.push({ type: "event", data: evt, idx });
     });
-    return items;
-  }, [enrichedEvents]);
+    if (OLD_HERO || !loveNotes.length) return items;
+    // Tuck the love notes in between moments at random (fresh each visit):
+    // after every 2 to 4 moments, never before the first or after the last.
+    const rand = seededRandom(randomSeed + 7);
+    const notes = shuffleWithSeed(loveNotes, randomSeed + 11);
+    const withNotes = [];
+    let gap = 2 + Math.floor(rand() * 3);
+    let noteNo = 0;
+    const lastEventAt = items.map((it) => it.type).lastIndexOf("event");
+    items.forEach((item, idx) => {
+      withNotes.push(item);
+      if (item.type !== "event" || idx >= lastEventAt) return;
+      gap -= 1;
+      if (gap > 0 || noteNo >= notes.length) return;
+      const next = items[idx + 1];
+      if (next?.type === "break") return;
+      withNotes.push({
+        type: "note",
+        id: `note-${noteNo}`,
+        text: notes[noteNo],
+        tilt: Math.round((rand() * 6 - 3) * 10) / 10,
+        side: ["left", "center", "right"][Math.floor(rand() * 3)],
+      });
+      noteNo += 1;
+      gap = 2 + Math.floor(rand() * 3);
+    });
+    return withNotes;
+  }, [enrichedEvents, loveNotes, randomSeed]);
   useStampOnView(".timeline-month", [timelineItems]);
 
   const storyProgressItems = useMemo(() => {
@@ -1361,7 +1388,7 @@ function TimelinePage({ themeLink = null }) {
         />
       )}
 
-      {loveNotes.length ? (
+      {OLD_HERO && loveNotes.length ? (
         <section className="note" aria-label="Love note">
           <p
             key={noteIndex}
@@ -1393,6 +1420,17 @@ function TimelinePage({ themeLink = null }) {
                   onOpenPhoto={(src) =>
                     setActiveWallPhoto({ src, eventName: item.data.name, eventTime: item.data.time, fromStory: true })
                   }
+                />
+              );
+            }
+            if (item.type === "note") {
+              return (
+                <LoveScrap
+                  key={item.id}
+                  text={item.text}
+                  tilt={item.tilt}
+                  side={isMobile ? "center" : item.side}
+                  reduceMotion={reduceMotion}
                 />
               );
             }
