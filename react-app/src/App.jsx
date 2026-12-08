@@ -1336,7 +1336,7 @@ function TimelinePage({ themeLink = null }) {
         ) : null}
       </div>
       {themeLink}
-      <header className="hero-spacer" aria-hidden="true" />
+      {OLD_HERO ? <header className="hero-spacer" aria-hidden="true" /> : null}
 
       {OLD_HERO ? (
         <>

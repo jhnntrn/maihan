@@ -6,13 +6,22 @@
 }
 
 .paper-clock {
+  /* Fills the first screen and sits in its middle; top/bottom padding keeps
+     it clear of the Memory mode buttons. */
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* main.app has 64px of top padding; pull up so we center in the screen. */
+  margin-top: -64px !important;
+  padding: 64px 0;
   --pc-ink: #3a2030;
   --pc-rose: #c42a68;
   --pc-paper: #fffaf1;
   position: relative;
   z-index: 1;
   width: min(600px, 94vw);
-  margin: 0 auto 28px;
+  margin: 0 auto;
   font-family: "Playwrite VN", cursive;
   color: var(--pc-ink);
 }
@@ -214,4 +223,26 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pc-digit { animation: none; }
+}
+
+/* Shorter screens: tighten so the whole block fits without scrolling. */
+@media (max-height: 860px) {
+  .pc-board { gap: 8px; }
+  .pc-scrap { padding: 4px 18px; font-size: clamp(0.95rem, 2.4vh, 1.3rem); }
+  .pc-torn { padding: 8px 22px; }
+  .pc-ticket { padding-top: 12px; padding-bottom: 10px; margin: 4px 0 0; }
+  .pc-unit strong { font-size: clamp(1.8rem, 5.4vh, 2.8rem); }
+  .pc-time-num, .pc-colon { font-size: clamp(1.2rem, 3.4vh, 1.7rem); }
+  .pc-tag { padding: 12px 6px 6px; }
+  .pc-tag strong { font-size: clamp(1rem, 2.8vh, 1.4rem); }
+  .pc-tags { gap: 10px 10px; }
+}
+@media (max-height: 720px) {
+  .paper-clock { padding: 60px 0 16px; }
+  .pc-unit strong { font-size: clamp(1.6rem, 5vh, 2.4rem); }
+  .pc-tag strong { font-size: 1rem; }
+  .pc-tag em, .pc-unit em { font-size: 0.82rem; }
+  .pc-board { gap: 6px; }
+  .pc-scrap { line-height: 1.55; }
+  .pc-r5 { translate: -40px 2px; }
 }
