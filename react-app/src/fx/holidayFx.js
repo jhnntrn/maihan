@@ -675,17 +675,33 @@ function createEngine() {
 }
 
 let lastPlay = 0;
+let queued = null;
+let queueTimer = 0;
 
-export function playHolidayFx(activityId, energy = "bright") {
+// When two holiday cards come into view together, the second one waits for
+// the first to finish instead of cutting it off. `stillWanted` lets the card
+// cancel if it has scrolled away by then.
+export function playHolidayFx(activityId, energy = "bright", stillWanted) {
   const recipe = RECIPES[activityId];
   if (!recipe || typeof window === "undefined") return false;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
-  // Don't stack effects: a new one blows the old one away, and a burst of
-  // holidays scrolled past in under a second only plays the last.
   const now = performance.now();
-  if (now - lastPlay < 700) return false;
+  const busyFor = 2600 - (now - lastPlay);
+  if (stillWanted && busyFor > 0) {
+    queued = { activityId, energy, stillWanted };
+    window.clearTimeout(queueTimer);
+    queueTimer = window.setTimeout(() => {
+      const next = queued;
+      queued = null;
+      if (next && next.stillWanted()) playHolidayFx(next.activityId, next.energy, next.stillWanted);
+    }, busyFor);
+    return false;
+  }
   lastPlay = now;
+  return startFx(recipe, energy);
+}
 
+function startFx(recipe, energy) {
   if (!engine) engine = createEngine();
   engine.timers = [];
   engine.moon = null;

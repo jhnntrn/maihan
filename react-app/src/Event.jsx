@@ -94,19 +94,25 @@ export default function Event({
     if (inView) setHasEntered(true);
   }, [inView]);
 
-  // Holiday effect: plays once, the first time this card is pasted in.
+  // Holiday effect: plays every time this card scrolls into view. Leaving the
+  // view re-arms it.
   const fxPlayedRef = useRef(false);
+  const fxActivityId = activityFor(event)?.id;
+  const fxEnergy = moodFor(event)?.energy;
+  const inViewRef = useRef(inView);
   useEffect(() => {
-    if (!inView || fxPlayedRef.current || reduceMotion) return;
-    const fxActivity = activityFor(event);
-    if (!fxActivity || !hasHolidayFx(fxActivity.id)) return;
-    fxPlayedRef.current = true;
-    const timer = window.setTimeout(
-      () => playHolidayFx(fxActivity.id, moodFor(event)?.energy),
-      380,
-    );
+    inViewRef.current = inView;
+    if (!inView) {
+      fxPlayedRef.current = false;
+      return undefined;
+    }
+    if (fxPlayedRef.current || reduceMotion || !hasHolidayFx(fxActivityId)) return undefined;
+    const timer = window.setTimeout(() => {
+      fxPlayedRef.current = true;
+      playHolidayFx(fxActivityId, fxEnergy, () => inViewRef.current);
+    }, 380);
     return () => window.clearTimeout(timer);
-  }, [inView, event, reduceMotion]);
+  }, [inView, fxActivityId, fxEnergy, reduceMotion]);
 
   useEffect(
     () => () => {
