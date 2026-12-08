@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { formatPeriodLength, periodDays, periodRange } from "./eventModel";
 import { playHolidayFx } from "./fx/holidayFx";
@@ -35,7 +35,7 @@ const FLOWER_SPOTS = [
 // Scrolling onto the page brings rain and tears and the page rips; scrolling
 // on to "Together again" tapes it back up and flowers bloom. Both replay
 // every time they come back into view.
-export default function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
+function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
   const reduceMotion = useReducedMotion();
   const pageRef = useRef(null);
   const endRef = useRef(null);
@@ -134,7 +134,7 @@ export default function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
               key={`${index}-${src.slice(-24)}`}
               type="button"
               tabIndex={interactive ? undefined : -1}
-              onClick={interactive ? () => onOpenPhoto?.(src) : undefined}
+              onClick={interactive ? () => onOpenPhoto?.(src, event) : undefined}
               aria-label={`${event.name} photo ${index + 1}`}
             >
               <img src={src} alt="" loading="lazy" />
@@ -189,3 +189,5 @@ export default function BreakChapter({ event, locale = "en-US", onOpenPhoto }) {
     </section>
   );
 }
+
+export default memo(BreakChapter);

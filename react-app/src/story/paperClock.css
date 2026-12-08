@@ -306,9 +306,10 @@
   margin-left: 1px;
   vertical-align: -0.15em;
   background: #c42a68;
-  animation: love-caret 0.8s step-end infinite;
 }
-.love-scrap-caret.is-done { animation: love-caret 0.8s step-end 3 forwards; }
+/* Blink only once the strip is on screen, and stop after typing. */
+.love-scrap.is-in .love-scrap-caret { animation: love-caret 0.8s step-end infinite; }
+.love-scrap.is-in .love-scrap-caret.is-done { animation: love-caret 0.8s step-end 3 forwards; }
 @keyframes love-caret { 50% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
