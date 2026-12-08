@@ -28,6 +28,16 @@ import { PhotoViewer, PhotoWall } from "./PhotoWall";
 import BreakChapter from "./BreakChapter";
 import useStampOnView from "./fx/useStampOnView";
 import { breakMsBetween, isBreak } from "./eventModel";
+import { StoryCover, StoryPlayer, useStorySnap } from "./story/StoryMode";
+import StoryIntro from "./story/StoryIntro";
+import "./story/story.css";
+import "./story/intro.css";
+
+// Mockup switch: ?intro=letter (default), titles, notes, or cover.
+const INTRO_VARIANT =
+  typeof window === "undefined"
+    ? "letter"
+    : new URLSearchParams(window.location.search).get("intro") || "letter";
 
 const MOBILE_QUERY = "(max-width: 768px)";
 const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
@@ -696,6 +706,11 @@ function TimelinePage({ themeLink = null }) {
   const [loaderMinimumDone, setLoaderMinimumDone] = useState(false);
   const [loaderImagesLoaded, setLoaderImagesLoaded] = useState(false);
   const [introVisible, setIntroVisible] = useState(false);
+  // "cover" (the scrapbook cover), "playing" (Play our story), "free"
+  // (chose to explore from the cover) or "done" (story played or skipped).
+  const [storyStage, setStoryStage] = useState("cover");
+  // The opening photo pile has played (or was skipped), so the intro can start.
+  const [pileDone, setPileDone] = useState(false);
 
   const storyRef = useRef(null);
   const topControlsRef = useRef(null);
@@ -848,6 +863,15 @@ function TimelinePage({ themeLink = null }) {
     // If everything is zero (very first tick), show seconds only
     return [units[units.length - 1]];
   }, [diff, t]);
+
+  // "1 year, 3 months and 7 days, 04:12:09" style, for the intro.
+  const togetherText = useMemo(() => {
+    const parts = visibleUnits.map(
+      (u) => `${String(u.value).padStart(u.padLength || 0, "0")} ${u.label}`,
+    );
+    if (parts.length < 2) return parts.join("");
+    return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  }, [visibleUnits]);
 
   useEffect(() => {
     prevDiffRef.current = diff;
@@ -1004,6 +1028,7 @@ function TimelinePage({ themeLink = null }) {
     return items;
   }, [enrichedEvents]);
   useStampOnView(".timeline-month", [timelineItems]);
+  useStorySnap(storyStage === "free" || storyStage === "done", [timelineItems]);
 
   const storyProgressItems = useMemo(() => {
     const items = [];
@@ -1202,19 +1227,23 @@ function TimelinePage({ themeLink = null }) {
   }, [loaderImagesLoaded, loaderMinimumDone, prefersReducedMotion]);
 
   useEffect(() => {
-    if (
-      prefersReducedMotion ||
-      loadingExperienceVisible ||
-      !introPhotos.length
-    ) {
+    if (loadingExperienceVisible) {
       setIntroVisible(false);
+      return undefined;
+    }
+    if (prefersReducedMotion || !introPhotos.length) {
+      setIntroVisible(false);
+      if (!loadingEvents) setPileDone(true);
       return undefined;
     }
 
     setIntroVisible(true);
-    const timeout = window.setTimeout(() => setIntroVisible(false), 2800);
+    const timeout = window.setTimeout(() => {
+      setIntroVisible(false);
+      setPileDone(true);
+    }, 2800);
     return () => window.clearTimeout(timeout);
-  }, [introPhotos.length, loadingExperienceVisible, prefersReducedMotion]);
+  }, [introPhotos.length, loadingExperienceVisible, loadingEvents, prefersReducedMotion]);
 
   const reduceMotion = prefersReducedMotion;
 
@@ -1253,6 +1282,40 @@ function TimelinePage({ themeLink = null }) {
       <AnimatePresence>
         {loadingExperienceVisible ? <LoadingExperience /> : null}
       </AnimatePresence>
+      <AnimatePresence>
+        {storyStage === "cover" && pileDone && INTRO_VARIANT !== "cover" ? (
+          <StoryIntro
+            key="intro"
+            variant={INTRO_VARIANT}
+            sentenceIntro={t.sentenceIntro}
+            together={togetherText}
+            days={totals.days}
+            photos={introPhotos}
+            onPlay={() => setStoryStage("playing")}
+            onExplore={() => setStoryStage("free")}
+          />
+        ) : null}
+        {storyStage === "cover" && pileDone && INTRO_VARIANT === "cover" ? (
+          <StoryCover
+            names="Tri & Han"
+            days={totals.days}
+            onPlay={() => setStoryStage("playing")}
+            onExplore={() => setStoryStage("free")}
+          />
+        ) : null}
+      </AnimatePresence>
+      {storyStage === "playing" ? (
+        <StoryPlayer
+          days={totals.days}
+          onExit={() => setStoryStage("done")}
+          onFinish={() => {
+            setStoryStage("done");
+            document
+              .querySelector(".photo-wall")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+      ) : null}
       <AnimatePresence>
         {introVisible ? (
           <MemoryIntroStack photos={introPhotos} visible={introVisible} />
