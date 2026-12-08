@@ -4426,3 +4426,331 @@ button.memory-mode-placeholder {
     display: none;
   }
 }
+
+/* ==== Sad days and healing (handmade paper) ==== */
+
+/* Tear drops: each falls onto the note, splashes, and leaves a wet blot
+   that blurs and fades the ink under it. */
+.event-desc {
+  position: relative;
+}
+
+.tears {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tear {
+  position: absolute;
+  left: var(--tx);
+  top: var(--ty);
+  width: calc(64px * var(--ts, 1));
+  height: calc(54px * var(--ts, 1));
+  transform: translate(-50%, -50%);
+}
+
+/* The soaked paper: a little darker and see-through, and the ink under it
+   bleeds out and blurs. */
+.tear-wet,
+.tear-ring {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--wet-mask) center / 100% 100% no-repeat;
+  mask: var(--wet-mask) center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: scale(0.25);
+}
+
+.tear-wet {
+  /* wet paper goes a touch darker and the blue lines show through more */
+  background: radial-gradient(ellipse at 50% 50%, rgba(110, 104, 120, 0.02) 0 40%, rgba(110, 104, 120, 0.05) 90%);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  --soak: blur(0.9px) saturate(1.4);
+}
+
+/* the middle soaks most: the ink runs further and turns a little purple */
+.tear-core {
+  -webkit-mask-image: var(--core-mask);
+  mask-image: var(--core-mask);
+  background: radial-gradient(ellipse at 50% 50%, rgba(104, 92, 160, 0.06), rgba(104, 92, 160, 0.01) 75%);
+  --soak: blur(2.1px) saturate(1.8) contrast(0.92);
+}
+
+.tear-ring {
+  -webkit-mask-image: var(--ring-mask);
+  mask-image: var(--ring-mask);
+  background: rgba(150, 120, 104, 0.2);
+}
+
+/* A clear bead of water: light passes through, one bright highlight,
+   a darker rim and a soft shadow on the paper. */
+.tear-drop,
+.tear-splash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.95) 0 9%, rgba(255, 255, 255, 0) 16%),
+    radial-gradient(circle at 62% 72%, rgba(255, 255, 255, 0.45) 0 10%, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 50% 50%, rgba(220, 232, 245, 0.06) 0 52%, rgba(70, 86, 112, 0.32) 88%, rgba(40, 52, 72, 0.45) 100%);
+  box-shadow:
+    /* shadow on the paper, and the bright spot where the drop focuses light */
+    1px 3px 3px rgba(40, 40, 60, 0.25),
+    -2px -1px 0 -1px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.6),
+    inset 1px 1px 2px rgba(40, 52, 72, 0.35);
+  -webkit-backdrop-filter: blur(0.5px) brightness(1.12) saturate(1.5) contrast(1.1);
+  backdrop-filter: blur(0.5px) brightness(1.12) saturate(1.5) contrast(1.1);
+  opacity: 0;
+}
+
+.tear-drop {
+  width: calc(19px * var(--ts, 1));
+  height: calc(17px * var(--ts, 1));
+  margin: calc(-8.5px * var(--ts, 1)) 0 0 calc(-9.5px * var(--ts, 1));
+  transform: translateY(-110px) scale(0.8, 1.35);
+}
+
+.tear-splash {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  transform: translate(0, 0) scale(0);
+}
+
+.tears.is-crying .tear-drop {
+  animation: tear-fall 2.2s var(--td) forwards;
+}
+
+.tears.is-crying .tear-splash {
+  animation: tear-splash 2s calc(var(--td) + 0.42s) forwards;
+}
+
+.tears.is-crying .tear-wet {
+  animation: tear-soak 2.6s calc(var(--td) + 0.9s) cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+.tears.is-crying .tear-core {
+  animation-duration: 3.4s;
+}
+
+.tears.is-crying .tear-ring {
+  animation: tear-ring 2.6s calc(var(--td) + 1.3s) cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes tear-fall {
+  0% { opacity: 0; transform: translateY(-110px) scale(0.8, 1.35); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  8% { opacity: 1; }
+  19% { opacity: 1; transform: translateY(0) scale(0.85, 1.3); animation-timing-function: ease-out; }
+  24% { transform: translateY(1px) scale(1.35, 0.7); }
+  31% { transform: translateY(0) scale(0.95, 1.05); }
+  36% { transform: translateY(0) scale(1); }
+  /* sits as a bead, then soaks into the paper */
+  62% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5, 1.35); }
+}
+
+@keyframes tear-splash {
+  0% { opacity: 0; transform: translate(0, 0) scale(0); }
+  12% { opacity: 1; transform: translate(var(--sx), var(--sy)) scale(var(--ss)); }
+  60% { opacity: 1; transform: translate(var(--sx), var(--sy)) scale(var(--ss)); }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(calc(var(--ss) * 1.4)); }
+}
+
+@keyframes tear-soak {
+  0% { opacity: 0; transform: scale(0.25); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  20% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); -webkit-backdrop-filter: var(--soak); backdrop-filter: var(--soak); }
+}
+
+@keyframes tear-ring {
+  0% { opacity: 0; transform: scale(0.25); }
+  100% { opacity: 0.75; transform: scale(1.02); }
+}
+
+/* The break page rips along a jagged seam, then gets taped back up */
+.break-page-wrap {
+  position: relative;
+  display: grid;
+  width: min(620px, 100%);
+}
+
+.break-page-wrap .break-page {
+  width: 100%;
+}
+
+.break-page-words {
+  position: relative;
+}
+
+.break-piece {
+  grid-area: 1 / 1;
+  transition: transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.break-piece-bottom {
+  visibility: hidden;
+}
+
+.phase-torn .break-piece,
+.phase-mended .break-piece {
+  /* white paper fibers along the torn edge */
+  filter: drop-shadow(0 0 1.2px #fffdf8) drop-shadow(0 0 0.6px #fffdf8);
+}
+
+.phase-torn .break-piece-bottom,
+.phase-mended .break-piece-bottom {
+  visibility: visible;
+}
+
+.phase-torn .break-piece-top .break-piece-clip,
+.phase-mended .break-piece-top .break-piece-clip {
+  clip-path: var(--top-piece);
+}
+
+.phase-torn .break-piece-bottom .break-piece-clip,
+.phase-mended .break-piece-bottom .break-piece-clip {
+  clip-path: var(--bottom-piece);
+}
+
+.phase-torn .break-piece-top {
+  transform: translate(-6px, -8px) rotate(-1.8deg);
+  transform-origin: 0 0;
+  animation: rip-top 520ms ease-out;
+}
+
+.phase-torn .break-piece-bottom {
+  transform: translate(10px, 14px) rotate(2.4deg);
+  transform-origin: 100% 100%;
+  animation: rip-bottom 520ms ease-out;
+}
+
+@keyframes rip-top {
+  0% { transform: none; }
+  30% { transform: translate(-1px, -2px) rotate(-0.4deg); }
+  45% { transform: translate(-1px, -1px) rotate(-0.3deg); }
+}
+
+@keyframes rip-bottom {
+  0% { transform: none; }
+  30% { transform: translate(2px, 3px) rotate(0.5deg); }
+  45% { transform: translate(2px, 2px) rotate(0.4deg); }
+}
+
+.phase-mended .break-piece {
+  transform: none;
+  transition: transform 700ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.mend-tape {
+  position: absolute;
+  z-index: 4;
+  width: 88px;
+  height: 25px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 4px, transparent 4px 11px),
+    color-mix(in srgb, #ffb3d6 60%, #fff6ea);
+  opacity: 0.9;
+  box-shadow: 0 2px 6px rgba(120, 40, 80, 0.15);
+  clip-path: polygon(2% 8%, 98% 0, 100% 50%, 97% 100%, 1% 92%, 0 50%);
+  transform: translate(-50%, -50%) rotate(var(--mr, 0deg)) scaleX(0);
+  transform-origin: left center;
+  transition: transform 340ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.mend-tape:nth-of-type(2n) {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.4) 0 5px, transparent 5px 10px),
+    color-mix(in srgb, #93c48b 50%, #fff6ea);
+}
+
+.phase-mended .mend-tape {
+  transform: translate(-50%, -50%) rotate(var(--mr, 0deg)) scaleX(1);
+  transition-delay: calc(var(--md, 0s) + 0.5s);
+}
+
+/* Paper flowers that bloom open, petal by petal */
+.paper-flowers {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.paper-flower {
+  position: absolute;
+  width: calc(52px * var(--fs, 1));
+  height: calc(52px * var(--fs, 1));
+  transform: translate(-50%, -50%) rotate(var(--fr, 0deg));
+}
+
+.paper-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  height: 52%;
+  margin-left: -21%;
+  margin-top: -52%;
+  border: 2px solid #fffdf8;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: var(--fc, #ff9cc9);
+  box-shadow: 0 2px 4px rgba(120, 40, 80, 0.18);
+  transform-origin: 50% 100%;
+  transform: rotate(calc(var(--p) * 72deg)) scale(0);
+  transition: transform 420ms cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+
+.paper-flower-heart {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28%;
+  height: 28%;
+  margin: -14% 0 0 -14%;
+  border: 2px solid #fffdf8;
+  border-radius: 50%;
+  background: #ffcf4d;
+  transform: scale(0);
+  transition: transform 300ms cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+
+.paper-flowers.is-blooming .paper-petal {
+  transform: rotate(calc(var(--p) * 72deg)) scale(1);
+  transition-delay: calc(var(--fd, 0s) + var(--p) * 80ms);
+}
+
+.paper-flowers.is-blooming .paper-flower-heart {
+  transform: scale(1);
+  transition-delay: calc(var(--fd, 0s) + 0.45s);
+}
+
+/* Making-up cards: taped down at two corners, flowers in the corners */
+.makeup-mend {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.makeup-mend.is-mending .mend-tape {
+  transform: translate(-50%, -50%) rotate(var(--mr, 0deg)) scaleX(1);
+  transition-delay: var(--md, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tears,
+  .paper-flowers,
+  .makeup-mend,
+  .mend-tape {
+    display: none;
+  }
+  .break-piece-bottom {
+    display: none;
+  }
+}

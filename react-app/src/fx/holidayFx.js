@@ -52,6 +52,15 @@ function pathFor(ctx, shape, s) {
       ctx.closePath();
       break;
     }
+    case "drop": {
+      // a raindrop / tear: pointed top, round bottom
+      const r = s * 0.32;
+      ctx.moveTo(0, -s / 2);
+      ctx.bezierCurveTo(r * 0.6, -s * 0.18, r, s * 0.02, r, s * 0.18);
+      ctx.arc(0, s * 0.18, r, 0, Math.PI);
+      ctx.bezierCurveTo(-r, s * 0.02, -r * 0.6, -s * 0.18, 0, -s / 2);
+      break;
+    }
     case "dot":
       ctx.arc(0, 0, s / 2, 0, TAU);
       break;
@@ -386,7 +395,59 @@ const fallingSticker = (emojis, opts = {}) => (x, y) =>
 
 // ---------- recipes per event type ----------
 
+const isPhone = () => window.innerWidth < 640;
+
 const RECIPES = {
+  // Sad days and breaks: slanted paper rain and a grey wash over the page.
+  rain: {
+    play(fx) {
+      const stormy = fx.energy === "stormy";
+      fx.density = (stormy ? 1.5 : 1) * (isPhone() ? 0.6 : 1);
+      const slant = stormy ? 0.32 : 0.16;
+      fx.wash = { age: 0, dur: 4.2, color: "70, 82, 104", peak: stormy ? 0.26 : 0.18 };
+      fall(fx, (x, y) => {
+        const v = rand(330, 470) * (stormy ? 1.25 : 1);
+        return Object.assign(
+          paperBit(x - fx.h * slant, y, v * slant, v, ["#9fb6d4", "#b9cde3", "#8fa6bf", "#c9d8ec"], {
+            shape: "drop",
+            size: rand(9, 16),
+            gravity: 0,
+            drag: 0,
+            terminal: 9999,
+            life: 3,
+          }),
+          { rot: -Math.atan(slant), vr: 0, vflip: 0 },
+        );
+      }, 70, 3);
+      if (stormy) {
+        fx.later(0.9, () => { fx.wash.flash = 0; });
+        fx.later(2.3, () => { fx.wash.flash = 0; });
+      }
+    },
+  },
+  // Healing: paper flowers drift up and petals fall, soft and slow.
+  bloom: {
+    play(fx) {
+      fx.density = isPhone() ? 0.6 : 1;
+      rise(fx, (x, y) =>
+        Object.assign(
+          paperBit(x, y, rand(-12, 12), -rand(90, 140), ["#ffb3d6", "#ff9cc9", "#fff3e0", "#ffd23f", "#f7a8c4"], {
+            shape: "blossom",
+            size: rand(18, 30),
+            gravity: 0,
+            drag: 0,
+            sway: 26,
+            life: rand(4.5, 5.5),
+            terminal: 400,
+            vflip: rand(0.8, 1.6),
+          }),
+          { vr: rand(-0.8, 0.8) },
+        ), 22, 2.4);
+      fall(fx, fallingPaper(PALETTES.flowers, "petal", { size: [10, 16], life: 5 }), 26, 2.6);
+      fall(fx, fallingSticker(["🌷", "🌸", "🌼"], { size: [24, 32], flip: true }), 6, 2);
+    },
+  },
+
   "new-year": {
     banner: "Happy New Year ✦ Chúc Mừng Năm Mới",
     tint: "#ffcf4d",
@@ -555,6 +616,7 @@ function createEngine() {
     timers: [],
     flashes: [],
     moon: null,
+    wash: null,
     clock: 0,
     running: false,
     add(p) {
@@ -614,6 +676,23 @@ function createEngine() {
       if (fx.moon.age > 6) fx.moon = null;
     }
 
+    if (fx.wash) {
+      const w = fx.wash;
+      w.age += dt;
+      const t = w.age / w.dur;
+      const k = t < 0.2 ? t / 0.2 : t > 0.75 ? Math.max(0, (1 - t) / 0.25) : 1;
+      ctx.fillStyle = `rgba(${w.color}, ${w.peak * k})`;
+      ctx.fillRect(0, 0, fx.w, fx.h);
+      if (w.flash !== undefined) {
+        w.flash += dt;
+        const f = Math.max(0, 1 - w.flash / 0.35);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.35 * f * (w.flash < 0.08 || w.flash > 0.14 ? 1 : 0.3)})`;
+        ctx.fillRect(0, 0, fx.w, fx.h);
+        if (f <= 0) w.flash = undefined;
+      }
+      if (t >= 1) fx.wash = null;
+    }
+
     fx.flashes = fx.flashes.filter((f) => {
       f.age += dt;
       const t = f.age / 0.35;
@@ -654,7 +733,7 @@ function createEngine() {
     });
     ctx.globalAlpha = 1;
 
-    if (fx.parts.length || fx.timers.length || fx.flashes.length || fx.moon) {
+    if (fx.parts.length || fx.timers.length || fx.flashes.length || fx.moon || fx.wash) {
       requestAnimationFrame(frame);
     } else {
       fx.running = false;
@@ -705,6 +784,7 @@ function startFx(recipe, energy) {
   if (!engine) engine = createEngine();
   engine.timers = [];
   engine.moon = null;
+  engine.wash = null;
   engine.parts.forEach((p) => {
     p.life = Math.min(p.life, p.age + 0.45);
   });
