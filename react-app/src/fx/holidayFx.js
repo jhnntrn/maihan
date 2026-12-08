@@ -631,7 +631,10 @@ function createEngine() {
   };
 
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Phones draw the full-screen canvas at 1.5x: paper bits still look
+    // crisp and it's about half the pixels of 2x.
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
     fx.w = window.innerWidth;
     fx.h = window.innerHeight;
     canvas.width = fx.w * dpr;

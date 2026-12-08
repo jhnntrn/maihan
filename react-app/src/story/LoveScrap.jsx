@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useInView } from "motion/react";
 
 // One love note on a typewriter strip, tucked between moments in Our story.
 // It types itself out the first time it scrolls into view.
-export default function LoveScrap({ text, tilt = 0, side = "center", reduceMotion = false }) {
+function LoveScrap({ text, tilt = 0, side = "center", reduceMotion = false }) {
   const ref = useRef(null);
   const inView = useInView(ref, { amount: 0.8, once: true });
   const [count, setCount] = useState(reduceMotion ? text.length : 0);
@@ -38,3 +38,5 @@ export default function LoveScrap({ text, tilt = 0, side = "center", reduceMotio
     </figure>
   );
 }
+
+export default memo(LoveScrap);

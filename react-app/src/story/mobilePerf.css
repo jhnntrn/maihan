@@ -1,0 +1,19 @@
+/* Phones: keep every animation, but drop the live blur behind things that
+   sit over the fixed wallpaper. Each blur is recomputed on every scroll
+   frame, which is what made scrolling stutter. The blur was barely visible
+   at these strengths; the backgrounds get a touch more solid instead. */
+@media (max-width: 768px), (pointer: coarse) {
+  html body .timeline-card.vertical,
+  html body .timeline-month,
+  html body .memory-bell,
+  html body .memory-mode-button,
+  html body .theme-link {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html body .story-progress {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(72, 24, 58, 0.62);
+  }
+}

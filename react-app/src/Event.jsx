@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -32,7 +32,7 @@ const STRIP_COPIES = 3;
 const PHOTO_SPEED_PX_PER_SECOND = 20;
 const NUDGE_RESUME_DELAY_MS = 4000;
 
-export default function Event({
+function Event({
   event,
   idx,
   variants,
@@ -241,7 +241,7 @@ export default function Event({
 
   // The timeline hands photos to the shared viewer (same as the corkboard);
   // the old single-photo modal stays as a fallback.
-  const openPhoto = (src) => (onOpenPhoto ? onOpenPhoto(src) : setActivePhoto(src));
+  const openPhoto = (src) => (onOpenPhoto ? onOpenPhoto(src, event) : setActivePhoto(src));
 
   // Buttons give a way through the strip that needs no drag or hover.
   const nudgeStrip = (step) => {
@@ -525,3 +525,7 @@ export default function Event({
     </>
   );
 }
+
+// Memoized so the page re-rendering (the clock ticks every second) doesn't
+// re-render every card.
+export default memo(Event);

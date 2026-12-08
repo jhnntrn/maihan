@@ -30,6 +30,7 @@ import useStampOnView from "./fx/useStampOnView";
 import { breakMsBetween, isBreak } from "./eventModel";
 import PaperClock from "./story/PaperClock";
 import "./story/paperClock.css";
+import "./story/mobilePerf.css";
 import LoveScrap from "./story/LoveScrap";
 import useStorySnap from "./story/useStorySnap";
 
@@ -899,7 +900,9 @@ function TimelinePage({ themeLink = null }) {
   }, [totals]);
 
   useEffect(() => {
-    if (!loveNotes.length) return undefined;
+    // The typing note box only shows with the old hero; the new one puts the
+    // notes in Our story. Typing re-renders the page every 55ms, so skip it.
+    if (!OLD_HERO || !loveNotes.length) return undefined;
 
     let cancelled = false;
     let timeoutId;
@@ -1283,6 +1286,16 @@ function TimelinePage({ themeLink = null }) {
   }, [memoryOpen, activeWallPhoto]);
 
   const closeMemoryMode = useCallback(() => setMemoryModeOpen(false), []);
+  // Stable handlers so the memoized cards don't re-render on every tick.
+  const openCardPhoto = useCallback(
+    (src, evt) => setActiveWallPhoto({ src, eventName: evt.name, eventTime: evt.time }),
+    [],
+  );
+  const openBreakPhoto = useCallback(
+    (src, evt) =>
+      setActiveWallPhoto({ src, eventName: evt.name, eventTime: evt.time, fromStory: true }),
+    [],
+  );
 
   const scrollToMemoryEvent = (memory) => {
     if (!memory) return;
@@ -1419,9 +1432,7 @@ function TimelinePage({ themeLink = null }) {
                   key={`break-${item.data.time}-${item.idx}`}
                   event={item.data}
                   locale={locale}
-                  onOpenPhoto={(src) =>
-                    setActiveWallPhoto({ src, eventName: item.data.name, eventTime: item.data.time, fromStory: true })
-                  }
+                  onOpenPhoto={openBreakPhoto}
                 />
               );
             }
@@ -1457,13 +1468,7 @@ function TimelinePage({ themeLink = null }) {
                 locale={locale}
                 copy={t}
                 mobileLightMotion={mobileLightMotion}
-                onOpenPhoto={(src) =>
-                  setActiveWallPhoto({
-                    src,
-                    eventName: item.data.name,
-                    eventTime: item.data.time,
-                  })
-                }
+                onOpenPhoto={openCardPhoto}
               />
             );
           })}
