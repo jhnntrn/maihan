@@ -4183,3 +4183,224 @@ button.memory-mode-placeholder {
 .viewer-stage img {
   max-width: 100%;
 }
+
+/* ==== Handmade paper motion (mockup) ==== */
+
+/* The thread between cards draws itself as each card is pasted in,
+   and the dot lands like a pin. */
+.timeline-card .timeline-line {
+  transform-origin: top center;
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 160ms;
+}
+
+.timeline-card:not(.is-pasted) .timeline-line {
+  transform: scaleY(0);
+}
+
+.timeline-card .timeline-dot {
+  transition: transform 360ms cubic-bezier(0.34, 1.8, 0.64, 1) 80ms, opacity 160ms ease 80ms;
+}
+
+.timeline-card:not(.is-pasted) .timeline-dot {
+  transform: scale(2.2);
+  opacity: 0;
+}
+
+/* Washi tape on cards without an event type (typed cards already have one) */
+.paste-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 96px;
+  height: 24px;
+  margin-left: -48px;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.4) 0 5px, transparent 5px 10px),
+    color-mix(in srgb, var(--mood-tint, #ff9cc9) 50%, #ffffff);
+  opacity: 0.88;
+  box-shadow: 0 2px 6px rgba(120, 40, 80, 0.12);
+  clip-path: polygon(2% 6%, 98% 0, 100% 52%, 97% 100%, 1% 94%, 0 48%);
+  transform: rotate(-3deg) scaleX(0);
+  transform-origin: left center;
+  transition: transform 340ms cubic-bezier(0.3, 0.8, 0.3, 1) 260ms;
+}
+
+.timeline-card.side-right .paste-tape {
+  transform: rotate(3deg) scaleX(0);
+  transform-origin: right center;
+}
+
+.timeline-card.is-pasted .paste-tape {
+  transform: rotate(-3deg) scaleX(1);
+}
+
+.timeline-card.side-right.is-pasted .paste-tape {
+  transform: rotate(3deg) scaleX(1);
+}
+
+/* Typed cards: the washi strip and stickers get stuck on after the card lands */
+.timeline-card.has-activity .event-stickers::before {
+  transition: clip-path 340ms ease 260ms, opacity 200ms ease 260ms;
+}
+
+.timeline-card.has-activity:not(.is-pasted) .event-stickers::before {
+  opacity: 0;
+}
+
+.timeline-card.has-activity .event-sticker {
+  transition: transform 380ms cubic-bezier(0.34, 1.9, 0.64, 1), opacity 160ms ease;
+}
+
+.timeline-card.has-activity .event-sticker:nth-child(1) { transition-delay: 300ms; }
+.timeline-card.has-activity .event-sticker:nth-child(2) { transition-delay: 380ms; }
+.timeline-card.has-activity .event-sticker:nth-child(3) { transition-delay: 450ms; }
+.timeline-card.has-activity .event-sticker:nth-child(4) { transition-delay: 510ms; }
+.timeline-card.has-activity .event-sticker:nth-child(5) { transition-delay: 560ms; }
+
+.timeline-card.has-activity:not(.is-pasted) .event-sticker {
+  opacity: 0;
+  transform: scale(0.2) rotate(-30deg);
+}
+
+/* Month labels thump down like a rubber stamp */
+.timeline-month {
+  opacity: 0;
+  transform: scale(1.7) rotate(-8deg);
+}
+
+.timeline-month.is-stamped {
+  animation: fx-stamp 460ms cubic-bezier(0.3, 0.9, 0.4, 1.3) forwards;
+}
+
+@keyframes fx-stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-8deg); }
+  55% { opacity: 1; transform: scale(0.94) rotate(-2deg); }
+  75% { transform: scale(1.03) rotate(-2.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+
+/* Little sticker button to play a holiday effect again */
+.fx-replay {
+  position: absolute;
+  bottom: -14px;
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fffdf8;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mood-tint, #ff9cc9) 35%, #fff6fb);
+  box-shadow: 0 3px 8px rgba(120, 40, 80, 0.2);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.timeline-card.side-left .fx-replay { right: 18px; }
+.timeline-card.side-right .fx-replay { left: 18px; }
+
+.fx-replay:hover,
+.fx-replay:focus-visible {
+  transform: rotate(-12deg) scale(1.12);
+}
+
+.fx-replay:active {
+  transform: scale(0.9);
+}
+
+/* The full-screen paper effects */
+.holiday-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.holiday-fx-canvas.is-on {
+  opacity: 1;
+}
+
+.holiday-fx-banner {
+  position: fixed;
+  top: clamp(64px, 13vh, 120px);
+  left: 50%;
+  z-index: 71;
+  pointer-events: none;
+  padding: 12px 44px 14px;
+  max-width: calc(100vw - 32px);
+  font-family: "Playwrite VN", cursive;
+  font-size: clamp(16px, 3.4vw, 26px);
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #5a2a3e;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.25) 0 2px, transparent 2px 7px),
+    color-mix(in srgb, var(--fx-tint, #ff9cc9) 30%, #fffaf2);
+  border-top: 3px dashed color-mix(in srgb, var(--fx-tint, #ff9cc9) 70%, #ffffff);
+  border-bottom: 3px dashed color-mix(in srgb, var(--fx-tint, #ff9cc9) 70%, #ffffff);
+  box-shadow: 0 10px 24px rgba(120, 40, 80, 0.2);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  opacity: 0;
+  transform: translate(-50%, -140%) rotate(-4deg);
+}
+
+.holiday-fx-banner.is-on {
+  animation: fx-banner 3.4s cubic-bezier(0.3, 0.9, 0.4, 1.2) forwards;
+}
+
+@keyframes fx-banner {
+  0% { opacity: 0; transform: translate(-50%, -140%) rotate(-9deg); }
+  14% { opacity: 1; transform: translate(-50%, 6%) rotate(1.5deg); }
+  20% { transform: translate(-50%, 0) rotate(-1.5deg); }
+  82% { opacity: 1; transform: translate(-50%, 0) rotate(-1.5deg); }
+  100% { opacity: 0; transform: translate(-50%, -30%) rotate(-5deg); }
+}
+
+@media (max-width: 640px) {
+  .holiday-fx-banner {
+    white-space: normal;
+    text-align: center;
+    padding: 10px 30px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-card .timeline-line,
+  .timeline-card .timeline-dot,
+  .paste-tape,
+  .timeline-card.has-activity .event-sticker {
+    transition: none !important;
+  }
+  .timeline-card:not(.is-pasted) .timeline-line,
+  .timeline-card:not(.is-pasted) .timeline-dot,
+  .timeline-card.has-activity:not(.is-pasted) .event-sticker {
+    transform: none;
+    opacity: 1;
+  }
+  .paste-tape,
+  .timeline-card.side-right .paste-tape {
+    transform: rotate(-3deg);
+  }
+  .timeline-card.has-activity:not(.is-pasted) .event-stickers::before {
+    opacity: 0.85;
+  }
+  .timeline-month {
+    opacity: 1;
+    transform: rotate(-2deg);
+    animation: none !important;
+  }
+  .holiday-fx-canvas,
+  .holiday-fx-banner,
+  .fx-replay {
+    display: none;
+  }
+}

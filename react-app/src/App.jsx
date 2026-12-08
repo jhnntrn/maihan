@@ -26,6 +26,7 @@ import {
 } from "./api";
 import { PhotoViewer, PhotoWall } from "./PhotoWall";
 import BreakChapter from "./BreakChapter";
+import useStampOnView from "./fx/useStampOnView";
 import { breakMsBetween, isBreak } from "./eventModel";
 
 const MOBILE_QUERY = "(max-width: 768px)";
@@ -61,13 +62,15 @@ const COPY = {
   closePhoto: "Close photo",
 };
 
+// Handmade paper: each card is pasted onto the page. It drops in a little
+// tilted and lifted, then slaps flat with a small overshoot.
 const CARD_VARIANTS = {
   hidden: (side) => ({
     opacity: 0,
-    y: 24,
-    x: side === "left" ? -30 : 30,
-    rotate: side === "left" ? -2 : 2,
-    scale: 0.98,
+    y: -16,
+    x: side === "left" ? -10 : 10,
+    rotate: side === "left" ? -5 : 5,
+    scale: 1.05,
   }),
   visible: {
     opacity: 1,
@@ -75,7 +78,12 @@ const CARD_VARIANTS = {
     x: 0,
     rotate: 0,
     scale: 1,
-    transition: { type: "spring", damping: 18, stiffness: 200 },
+    transition: {
+      type: "spring",
+      damping: 13,
+      stiffness: 260,
+      opacity: { duration: 0.18 },
+    },
   },
 };
 
@@ -995,6 +1003,7 @@ function TimelinePage({ themeLink = null }) {
     });
     return items;
   }, [enrichedEvents]);
+  useStampOnView(".timeline-month", [timelineItems]);
 
   const storyProgressItems = useMemo(() => {
     const items = [];

@@ -15,6 +15,7 @@ import {
 } from "./eventModel";
 import { activityFor } from "./activities";
 import { moodFor, stickersFor } from "./moods";
+import { hasHolidayFx, playHolidayFx } from "./fx/holidayFx";
 
 const STRIP_COPIES = 3;
 const PHOTO_SPEED_PX_PER_SECOND = 20;
@@ -92,6 +93,20 @@ export default function Event({
   useEffect(() => {
     if (inView) setHasEntered(true);
   }, [inView]);
+
+  // Holiday effect: plays once, the first time this card is pasted in.
+  const fxPlayedRef = useRef(false);
+  useEffect(() => {
+    if (!inView || fxPlayedRef.current || reduceMotion) return;
+    const fxActivity = activityFor(event);
+    if (!fxActivity || !hasHolidayFx(fxActivity.id)) return;
+    fxPlayedRef.current = true;
+    const timer = window.setTimeout(
+      () => playHolidayFx(fxActivity.id, moodFor(event)?.energy),
+      380,
+    );
+    return () => window.clearTimeout(timer);
+  }, [inView, event, reduceMotion]);
 
   useEffect(
     () => () => {
@@ -283,7 +298,9 @@ export default function Event({
           event.cardType || "month-1"
         } ${period ? "is-period" : ""} ${breakPeriod ? "is-break" : ""} ${
           mood && !breakPeriod ? `has-mood mood-${mood.id}` : ""
-        } ${activity ? `has-activity activity-${activity.id} energy-${mood?.energy || "calm"}` : ""}`}
+        } ${activity ? `has-activity activity-${activity.id} energy-${mood?.energy || "calm"}` : ""} ${
+          hasEntered ? "is-pasted" : ""
+        }`}
         data-event-id={event.time}
         data-event-index={idx}
         data-progress-key={event.progressKey}
@@ -312,8 +329,8 @@ export default function Event({
                 opacity: hasEntered ? 1 : 0,
                 transform: hasEntered
                   ? "translate3d(0, 0, 0)"
-                  : `translate3d(${event.side === "left" ? -18 : 18}px, 0, 0)`,
-                transition: "opacity 240ms ease, transform 240ms ease",
+                  : `translate3d(${event.side === "left" ? -10 : 10}px, -10px, 0) rotate(${event.side === "left" ? -4 : 4}deg) scale(1.04)`,
+                transition: "opacity 220ms ease, transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1)",
               }
             : mood
               ? { "--mood-tint": mood.tint }
@@ -350,8 +367,20 @@ export default function Event({
               ))}
               <span className="visually-hidden">{activity.label}</span>
             </span>
+            {hasHolidayFx(activity.id) && !reduceMotion ? (
+              <button
+                type="button"
+                className="fx-replay"
+                onClick={() => playHolidayFx(activity.id, mood?.energy)}
+                aria-label={`Play the ${activity.label} effect again`}
+              >
+                {activity.emoji}
+              </button>
+            ) : null}
           </>
-        ) : null}
+        ) : (
+          <span className="paste-tape" aria-hidden="true" />
+        )}
         <div className="timeline-dot" aria-hidden="true" />
         <div className="timeline-line" aria-hidden="true" />
         <div className="timeline-meta">
