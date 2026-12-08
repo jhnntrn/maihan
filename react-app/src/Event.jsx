@@ -47,6 +47,12 @@ export default function Event({
     margin: "0px 0px -10% 0px",
     amount: 0.45,
   });
+  // Phones paste the card in as soon as its top edge comes on screen, so the
+  // animation plays where you can see it instead of after a blank gap.
+  const nearView = useInView(cardRef, {
+    margin: "0px 0px -6% 0px",
+    amount: 0.02,
+  });
   const [hasEntered, setHasEntered] = useState(false);
 
   const photosStripRef = useRef(null);
@@ -102,8 +108,8 @@ export default function Event({
   }, [basePhotos.length]);
 
   useEffect(() => {
-    if (inView) setHasEntered(true);
-  }, [inView]);
+    if (mobileLightMotion ? nearView : inView) setHasEntered(true);
+  }, [inView, nearView, mobileLightMotion]);
 
   // Holiday effect: plays every time this card scrolls into view. Leaving the
   // view re-arms it.
@@ -353,7 +359,9 @@ export default function Event({
                 transform: hasEntered
                   ? "translate3d(0, 0, 0)"
                   : `translate3d(${event.side === "left" ? -10 : 10}px, -10px, 0) rotate(${event.side === "left" ? -4 : 4}deg) scale(1.04)`,
-                transition: "opacity 220ms ease, transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1)",
+                transition:
+                  "opacity 380ms ease-out, transform 680ms cubic-bezier(0.22, 1.35, 0.36, 1)",
+                willChange: hasEntered ? "auto" : "opacity, transform",
               }
             : mood
               ? { "--mood-tint": mood.tint }
