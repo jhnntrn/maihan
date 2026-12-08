@@ -4187,3 +4187,21 @@ button.memory-mode-placeholder {
 .viewer-stage img {
   max-width: 100%;
 }
+
+/* Viewer photo: center it with absolute positioning inside the stage, so its
+   size never depends on how the browser sizes grid tracks (Safari sized the
+   track to the photo and pushed it off to the right). */
+.viewer-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.viewer-stage img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
