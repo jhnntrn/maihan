@@ -31,6 +31,7 @@ import { breakMsBetween, isBreak } from "./eventModel";
 import PaperClock from "./story/PaperClock";
 import "./story/paperClock.css";
 import LoveScrap from "./story/LoveScrap";
+import useStorySnap from "./story/useStorySnap";
 
 // Demo switch: ?hero=old shows the previous counter for comparison.
 const OLD_HERO =
@@ -1040,6 +1041,7 @@ function TimelinePage({ themeLink = null }) {
     return withNotes;
   }, [enrichedEvents, loveNotes, randomSeed]);
   useStampOnView(".timeline-month", [timelineItems]);
+  useStorySnap([timelineItems]);
 
   const storyProgressItems = useMemo(() => {
     const items = [];

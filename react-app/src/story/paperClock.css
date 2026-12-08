@@ -14,7 +14,8 @@
   justify-content: center;
   /* main.app has 64px of top padding; pull up so we center in the screen. */
   margin-top: -64px !important;
-  padding: 64px 0;
+  padding: 64px 0 96px;
+  position: relative;
   --pc-ink: #3a2030;
   --pc-rose: #c42a68;
   --pc-paper: #fffaf1;
@@ -238,7 +239,7 @@
   .pc-tags { gap: 10px 10px; }
 }
 @media (max-height: 720px) {
-  .paper-clock { padding: 60px 0 16px; }
+  .paper-clock { padding: 60px 0 84px; }
   .pc-unit strong { font-size: clamp(1.6rem, 5vh, 2.4rem); }
   .pc-tag strong { font-size: 1rem; }
   .pc-tag em, .pc-unit em { font-size: 0.82rem; }
@@ -314,3 +315,95 @@
   .love-scrap { transition: none; opacity: 1; translate: none; scale: 1; }
   .love-scrap-caret { display: none; }
 }
+
+/* "Scroll down for more": a kraft tag with a hand-drawn arrow. */
+.pc-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  translate: -50% 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease, translate 0.5s ease;
+  transition-delay: 0s;
+}
+.pc-scroll-cue.is-shown {
+  opacity: 1;
+  translate: -50% 0;
+  pointer-events: auto;
+  transition-delay: 3.6s; /* after the scraps have pasted in */
+}
+.pc-scroll-cue-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 14px 4px;
+  rotate: -2deg;
+  background: linear-gradient(160deg, #cfa477, #b98a5e);
+  color: #fff8ec;
+  border-radius: 3px;
+  box-shadow: 0 4px 10px rgba(40, 10, 25, 0.35);
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0 50%);
+  padding-left: 22px;
+}
+.pc-scroll-cue-vi { font-family: "Playwrite VN", cursive; font-size: 0.9rem; line-height: 1.6; }
+.pc-scroll-cue-en {
+  font: 0.6rem/1.3 "SFU Century Schoolbook", Georgia, serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.pc-scroll-cue-arrow {
+  width: 26px;
+  height: 34px;
+  fill: none;
+  stroke: #fff3e6;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 3px rgba(40, 10, 25, 0.5));
+}
+.pc-scroll-cue.is-shown .pc-scroll-cue-arrow {
+  /* bob a few times, rest, repeat; not a constant wiggle */
+  animation: pc-bob 4s ease-in-out 4s infinite;
+}
+@keyframes pc-bob {
+  0%, 40%, 100% { transform: translateY(0); }
+  10%, 30% { transform: translateY(7px); }
+  20% { transform: translateY(0); }
+}
+.pc-scroll-cue:focus-visible { outline: 3px solid #ffd0e3; outline-offset: 4px; border-radius: 6px; }
+.pc-scroll-cue:hover .pc-scroll-cue-tag { rotate: 0deg; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-scroll-cue.is-shown { transition-delay: 0s; }
+  .pc-scroll-cue.is-shown .pc-scroll-cue-arrow { animation: none; }
+}
+
+/* ---- Snap scrolling in Our story ----------------------------------- */
+
+/* overflow hidden turns these into their own (non-scrolling) scroll
+   containers, which swallow the cards' snap points; clip looks the same. */
+html body,
+html main.app {
+  overflow-x: clip;
+}
+html.snap-story { scroll-snap-type: y mandatory; }
+html.snap-story .paper-clock,
+html.snap-story .timeline > h2,
+html.snap-story .break-chapter,
+html.snap-story .photo-wall { scroll-snap-align: start; }
+html.snap-story .timeline > h2 { scroll-margin-top: 40px; }
+html.snap-story .timeline-card {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+html.snap-story .love-scrap { scroll-snap-align: center; }

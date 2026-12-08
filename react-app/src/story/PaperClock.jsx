@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import { motion } from "motion/react";
 
 // The together clock as a paper-scrap collage: short lines on scraps of
@@ -37,6 +37,37 @@ const paste = (i, ready, reduce) =>
           opacity: { duration: 0.15, delay: 0.12 + i * 0.32 },
         },
       };
+
+// A small paper tag at the bottom of the first screen that says there's
+// more below. Tapping it slides down to Our story; it fades once you scroll.
+function ScrollCue({ ready }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <button
+      type="button"
+      className={`pc-scroll-cue ${ready && !scrolled ? "is-shown" : ""}`}
+      onClick={() =>
+        document.querySelector(".timeline")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }
+      tabIndex={scrolled ? -1 : 0}
+    >
+      <span className="pc-scroll-cue-tag">
+        <span className="pc-scroll-cue-vi">kéo xuống xem tiếp</span>
+        <span className="pc-scroll-cue-en">scroll down for our story</span>
+      </span>
+      <svg className="pc-scroll-cue-arrow" viewBox="0 0 40 52" aria-hidden="true">
+        <path d="M20 3c-2 9 3 18-1 30" />
+        <path d="M9 30c4 5 8 11 10 17 3-7 7-12 12-16" />
+      </svg>
+    </button>
+  );
+}
 
 function PaperClock({
   diff,
@@ -134,6 +165,7 @@ function PaperClock({
           and still counting.
         </motion.p>
       </div>
+      <ScrollCue ready={ready || reduceMotion} />
     </section>
   );
 }
